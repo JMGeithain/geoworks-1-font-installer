@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "fntinst",
+  "kind": "application",
+  "backend": "ensemble12",
+  "cpu": "8086",
+  "long_name": "Font-Installer",
+  "token": "FNTI",
+  "sources": [{"language": "nasm", "path": "fntinst.nasm"}],
+  "view": {"width": 620, "height": 460},
+  "native_runtime_tested": false
+}

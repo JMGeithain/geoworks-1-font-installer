@@ -1,0 +1,80 @@
+# Font-Installer Hilfe -> echtes Hilfefenster (tools/gen_helptext.py).
+# Zeilen: "H " Überschrift, "T " Text, "B " Aufzählung, "C " Fortsetzung
+# einer Aufzählung, "S " hervorgehobene Zeile, leere Zeile = Absatzende.
+S Zum Blättern: Bildlaufleiste rechts oder die Knöpfe Seite hoch und Seite runter.
+
+H WOZU?
+T Der Font-Installer zeigt eine Schriftdatei (*.FNT) von GeoWorks an,
+T prüft, ob sie die Umlaute, das ß und das Euro-Zeichen enthält, und
+T installiert sie: Er kopiert sie in den Ordner GEOWORKS\FONT oder löscht
+T sie dort wieder.
+
+H SCHRIFT ÖFFNEN
+B Im GeoManager auf eine .FNT-Datei doppelklicken (dazu muss die
+C Verknüpfung in GEOS.INI eingetragen sein, siehe LIESMICH.TXT).
+B Oder Öffnen… (Knopf, Menü Datei, Taste O): Es erscheint eine Liste mit
+C Ordnern und Schriftdateien. Ein Klick wählt aus, Doppelklick oder Eingabe öffnet, [..] oder die
+C Rücktaste geht einen Ordner höher, Esc zurück zur Schrift.
+B Ohne Datei gestartet, zeigt das Programm gleich die Liste von
+C GEOWORKS\FONT, also alle installierten Schriften.
+
+H WAS ANGEZEIGT WIRD
+B Name, Dateiname mit Ordner, Größe, Font-ID und die Art der Schrift:
+C Bitmap-Schrift (feste Punktgrößen), Outline (Nimbus, jede Größe)
+C oder Druckerschrift.
+B Ob die Schrift installiert ist. Grün: Sie liegt in GEOWORKS\FONT.
+C Orange: nicht installiert. Gibt es dort schon eine Datei mit demselben
+C Namen oder dieselbe Font-ID, steht das dabei.
+B Die Zeichenprüfung: Ä Ö Ü ä ö ü ß und €. ja = vorhanden, fehlt = nicht in
+C der Datei, teils = nur in manchen Größen.
+B Euro: Das Euro-Zeichen steht im GEOS-Zeichensatz auf dem Platz DBh, wo
+C früher das allgemeine Währungszeichen (Kreis mit vier Strichen) war. Der
+C Font-Installer schaut sich die Form an: Das alte Zeichen ist links und
+C rechts gleich, das € nicht. „nein“ heißt: Dort steht noch das alte Zeichen.
+C „prüfen“ heißt: Die Form ließ sich nicht sicher erkennen (zum Beispiel bei
+C Symbolschriften) – dann das große Zeichen rechts im Kasten ansehen.
+B Darunter stehen alle Groß- und Kleinbuchstaben und die Ziffern. Grün:
+C in der Datei. Rot: fehlt. Orange: nur in manchen Größen. So sieht man
+C sofort, ob einer Schrift zum Beispiel die Kleinbuchstaben fehlen.
+B Die Schriftprobe in mehreren Größen und rechts das Zeichen DBh groß.
+
+H INSTALLIEREN
+B Liegt die Schrift nicht in GEOWORKS\FONT, fragt das Programm gleich
+C nach dem Öffnen, ob es sie dorthin kopieren soll. Später geht das mit
+C Installieren… (Knopf, Menü Datei, Taste I).
+B Liegt dort schon eine andere Datei mit demselben Namen, wird gefragt,
+C ob sie ersetzt werden soll.
+B Hat schon eine andere Schrift dieselbe Font-ID, warnt das Programm:
+C GeoWorks benutzt dann nur eine der beiden.
+B GeoWorks liest die Schriften beim Start. Nach dem Kopieren GeoWorks
+C beenden und neu starten, dann steht die Schrift in allen Programmen im
+C Menü Schrift.
+
+H LÖSCHEN
+B Liegt die Schrift in GEOWORKS\FONT, fragt das Programm nach dem Öffnen,
+C ob sie gelöscht werden soll. Später: Löschen… (Knopf, Menü Datei,
+C Taste L oder Entf). Das lässt sich nicht rückgängig machen.
+B Die Systemschriften Berkeley, Bison, URW Roman, URW Sans, URW Mono, LED
+C und die Druckerschriften werden nicht gelöscht – ohne sie arbeiten
+C GeoWorks und die Drucker nicht richtig.
+B Meldet das Programm einen Fehler, benutzt GeoWorks die Datei gerade.
+C Dann GeoWorks neu starten und die Schrift gleich danach löschen.
+
+H VORSCHAU
+B Kennt GeoWorks die Schrift (sie liegt in GEOWORKS\FONT und war beim
+C Start schon da), zeichnet GeoWorks die Probe selbst – in allen Größen.
+B Sonst zeichnet der Font-Installer die Zeichen aus der Datei: bei
+C Bitmap-Schriften in einer Größe nahe 18 Punkt, einfach und doppelt so
+C groß. Reine Outline-Schriften zeigt GeoWorks erst nach der Installation.
+
+H PROBEBLATT DRUCKEN
+B Datei > Drucken… öffnet den Druckdialog von GeoWorks. Das Blatt enthält
+C alle Angaben, die Zeichenprüfung, die Schriftprobe in mehreren Größen
+C und eine Zeichentabelle von 20h bis FFh.
+B Für ein Probeblatt in allen Größen die Schrift zuerst installieren und
+C GeoWorks neu starten.
+
+H TASTEN
+B O Öffnen, I Installieren, L oder Entf Löschen.
+B In der Liste: Pfeile, Bild auf/ab, Pos1, Ende, Eingabe öffnet,
+C Rücktaste geht höher, Esc zurück.

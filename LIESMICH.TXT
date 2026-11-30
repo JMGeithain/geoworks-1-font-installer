@@ -1,0 +1,57 @@
+FONT-INSTALLER 1.5 - Schriften fuer GeoWorks 1 ansehen, pruefen, installieren
+=============================================================================
+fuer GeoWorks Ensemble 1.2 (Kernel 1.28, deutsch). Vorbild: der "Font Viewer"
+(FONTVIEW.GEO) aus PC/GEOS 2 und FreeGEOS.
+
+INSTALLATION
+  1. GeoWorks beenden.
+  2. FNTINST.GEO nach GEOWORKS\WORLD kopieren.
+  3. Damit .FNT-Dateien per Doppelklick im GeoManager mit dem
+     Font-Installer aufgehen, in GEOWORKS\GEOS.INI ergaenzen:
+       [fileManager]
+       filenameTokens = {
+       *.FNT = "FNTI",0,"FNTI",0
+       }
+     (Gibt es den Abschnitt schon, nur die Zeile *.FNT einfuegen.)
+  4. GeoWorks starten, "Font-Installer" im GeoManager oeffnen.
+
+WAS DAS PROGRAMM MACHT
+  - zeigt eine Schriftdatei: Name, Datei, Groesse, Font-ID, Art
+    (Bitmap / Outline Nimbus / Druckerschrift) und Punktgroessen
+  - prueft die Zeichen Ae Oe Ue ae oe ue ss und das Euro-Zeichen.
+    Das Euro-Zeichen steht im GEOS-Zeichensatz auf Platz DBh, wo frueher
+    das allgemeine Waehrungszeichen (Kreis mit vier Strichen) war. Das
+    Programm prueft die Form: das alte Zeichen ist links/rechts
+    spiegelgleich, das Euro-Zeichen nicht.
+      ja = vorhanden, fehlt = nicht in der Datei, teils = nur in manchen
+      Groessen, Euro "nein" = dort steht noch das alte Zeichen,
+      "pruefen" = Form nicht sicher erkannt (Symbolschriften)
+  - Hauptaufgabe: liegt die Datei in GEOWORKS\FONT?
+      nein -> fragt gleich, ob es sie dorthin kopieren soll
+              (warnt, wenn dort eine andere Fassung mit demselben Namen
+              liegt oder die Font-ID schon belegt ist)
+      ja   -> fragt gleich, ob es sie dort loeschen soll
+              (nicht bei den Systemschriften Berkeley, Bison, URW Roman,
+              URW Sans, URW Mono, LED und den Druckerschriften)
+    GeoWorks liest die Schriften beim Start: nach Kopieren oder Loeschen
+    GeoWorks neu starten.
+  - Schriftprobe in mehreren Groessen, rechts das Zeichen DBh gross.
+    Kennt GeoWorks die Schrift, zeichnet GeoWorks sie selbst; sonst
+    zeichnet das Programm die Bitmap-Zeichen aus der Datei.
+  - Datei > Drucken...: Probeblatt mit allen Angaben, Schriftprobe und
+    Zeichentabelle 20h-FFh.
+  - Hilfe: echtes Hilfefenster, "Ueber den Font-Installer".
+
+BEDIENUNG
+  Knoepfe oben: Oeffnen..., Installieren..., Loeschen..., Hilfe, Info
+  Menue Datei:  Oeffnen..., Installieren..., Loeschen..., Drucken...
+  Tasten:       O oeffnen, I installieren, L oder Entf loeschen
+  Liste:        Klick waehlt, Doppelklick/Eingabe oeffnet, [..]/Ruecktaste hoeher, Esc zurueck
+  Ohne Datei gestartet zeigt das Programm die Liste von GEOWORKS\FONT.
+
+BAUEN
+  SDK=/pfad/zu/pcgeos-1-sdk-v2 ./build.sh      -> out/FNTINST.GEO
+  Test ohne GeoWorks (python3 mit unicorn, pillow):
+    cd test && python3 t3.py
+
+Copyright 2026 Johannes Moeller - Apache-Lizenz 2.0
