@@ -9,7 +9,7 @@
 %define INFO_W    260       ; Zeichenfläche im Fenster
 %define INFO_H    258
 
-; Methode 0x0C05 (Menü Hilfe und Knopf Info)
+; Methode 0x0C05 (Menü Datei und Knopf Info)
 menu_info:
  call open_info
  retf

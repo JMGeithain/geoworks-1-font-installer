@@ -40,12 +40,13 @@ WAS DAS PROGRAMM MACHT
     zeichnet das Programm die Bitmap-Zeichen aus der Datei.
   - Datei > Drucken...: Probeblatt mit allen Angaben, Schriftprobe und
     Zeichentabelle 20h-FFh.
-  - Hilfe: echtes Hilfefenster; "Info ueber Font-Installer" mit Logo.
+  - Hilfe: echtes Hilfefenster. Datei > "Info ueber Font-Installer" mit Logo.
     Beide schliessen auch mit Esc.
 
 BEDIENUNG
   Knoepfe oben: Oeffnen..., Installieren..., Loeschen..., Hilfe, Info
-  Menue Datei:  Oeffnen..., Installieren..., Loeschen..., Drucken...
+  Menue Datei:  Oeffnen..., Installieren..., Loeschen..., Info ueber
+                Font-Installer, Drucken...
   Tasten:       O oeffnen, I installieren, L oder Entf loeschen
   Oeffnen:      die Dateiauswahl von GeoWorks (*.FNT); Doppelklick oder
                 Oeffnen laedt die Schrift, Abbruch/Esc schliesst

@@ -4,8 +4,9 @@
 # icon) and GWTEST 1.1 (PrintControl of the spool library):
 #  * Datei: own group (Oeffnen..., Installieren..., Loeschen...) and the
 #    PrintControl (Drucken...); Motif merges both and adds Verlassen
+#  * Datei also has "Info ueber Font-Installer"
 #  * Hilfe: "Hilfe zum Font-Installer" (real dialog with a formatted
-#    GenTextDisplay, Schliessen = ESC) and "Info ueber Font-Installer"
+#    GenTextDisplay, Schliessen = ESC)
 #  * tool bar (real GenTriggers): Oeffnen, Installieren, Loeschen, Hilfe, Info
 #  * question dialog (GenSummons) with Ja / Nein (Nein = ESC)
 #  * info dialog as BeispielApp 2.4 / Translator: GenView drawn by the
@@ -83,7 +84,7 @@ $chunks{$fm}=[base(80,sibling=>[$pc_h,SAME_BLOCK],child=>[$fh[0][0],SAME_BLOCK],
 $chunks{$fm_m}=["\0",2]; $chunks{$fm_hints}=[pack('v8',0x4005,4,0x4047,4,0x4006,4,0x4007,4),2];
 for my $i (0..$#fitems) {
   my ($label,$msg)=@{$fitems[$i]}; my ($th,$mh)=@{$fh[$i]};
-  my $sib=$i<$#fitems ? [$fh[$i+1][0],SAME_BLOCK] : [$fm|1,SAME_BLOCK];
+  my $sib=$i<$#fitems ? [$fh[$i+1][0],SAME_BLOCK] : [$it,SAME_BLOCK];   # last: Info
   $chunks{$th}=[base(68,sibling=>$sib,moniker=>$mh,states=>0xc004).pack('vvv',0,0x1000,$msg),7];
   $chunks{$mh}=[moniker($label,0),2];
 }
@@ -99,7 +100,7 @@ $chunks{$pc_x}=["\0",2];
 $chunks{$hm}=[base(80,sibling=>[$D{grp},SAME_BLOCK],child=>[$ht,SAME_BLOCK],moniker=>$hm_m,hints=>$hm_hints).pack('C',2),3];
 $chunks{$hm_m}=[moniker('Hilfe',0),2]; $chunks{$hm_hints}=[pack('vv',0x4005,4),2];
 # help dialog, built like the help of "Nacht der Amateure" (as in GeoZeit)
-$chunks{$ht}=[base(80,sibling=>[$it,SAME_BLOCK],child=>[$H{text},SAME_BLOCK],moniker=>$ht_m,hints=>$H{dlgh}).pack('C',0x42),3];
+$chunks{$ht}=[base(80,sibling=>[$hm|1,SAME_BLOCK],child=>[$H{text},SAME_BLOCK],moniker=>$ht_m,hints=>$H{dlgh}).pack('C',0x42),3];
 $chunks{$ht_m}=[moniker('Hilfe zum Font-Installer',0),2];
 $chunks{$H{dlgh}}=[pack('v8',0x4041,0x10,0x10c7,0x1081,0,0,0x8300,0x8300),2];
 $chunks{$H{text}}=[base(85,sibling=>[$H{bar},SAME_BLOCK],hints=>$H{texth}).pack('v10',$H{txt},$H{crun},$H{prun},0,0,0x00c2,0xffff,0,0x01c0,16).pack('CC',0x22,0xc2),3];
@@ -113,9 +114,10 @@ $chunks{$H{dn}}=[base(68,sibling=>[$H{cl},SAME_BLOCK],moniker=>$H{dnm}).pack('vv
 $chunks{$H{dnm}}=[moniker('Seite runter',0xff),2];
 $chunks{$H{cl}}=[base(68,sibling=>[$H{bar}|1,SAME_BLOCK],moniker=>$H{clm},accel=>0x0f1b,states=>0xc080).pack('vvv',0,0,0),3];
 $chunks{$H{clm}}=[moniker("Schlie\xa7en",0xfe),2];   # 0xFE = cancel moniker: ESC closes
-# "Info ueber Font-Installer" in the Hilfe menu: trigger to the process (0x0C05)
-$chunks{$it}=[base(68,sibling=>[$hm|1,SAME_BLOCK],moniker=>$it_m,states=>0xc004).pack('vvv',0,0x1000,0x0c05),7];
-$chunks{$it_m}=[moniker("Info \x9fber Font-Installer",0),2];
+# "Info ueber Font-Installer" as the last item of our Datei group (as in the
+# Translator): trigger to the process (0x0C05)
+$chunks{$it}=[base(68,sibling=>[$fm|1,SAME_BLOCK],moniker=>$it_m,states=>0xc004).pack('vvv',0,0x1000,0x0c05),7];
+$chunks{$it_m}=[moniker("Info \x9fber Font-Installer",0xff),2];
 
 # tool bar above the view (hint 0x402B: side by side, as in GeoZeit)
 $chunks{$tb}=[base(80,sibling=>[$view_h,SAME_BLOCK],child=>[$tbh[0][0],SAME_BLOCK],hints=>$tb_hints).pack('C',2),3];

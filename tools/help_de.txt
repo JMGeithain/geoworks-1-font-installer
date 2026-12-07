@@ -81,5 +81,5 @@ B Esc schließt die Dateiauswahl, die Frage (wie Nein), diese Hilfe und
 C das Fenster Info über Font-Installer.
 
 H INFO
-B Hilfe > Info über Font-Installer oder der Knopf Info zeigt Version,
+B Datei > Info über Font-Installer oder der Knopf Info zeigt Version,
 C Logo und Copyright. OK, Eingabe oder Esc schließt das Fenster.
