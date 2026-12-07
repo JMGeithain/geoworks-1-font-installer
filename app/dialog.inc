@@ -115,27 +115,87 @@ open_ask:
 
 ; „Name“ an ES:DI
 put_face:
+%ifdef ENGLISH
+ mov al,0xd2                      ; “
+%else
  mov al,0xe3                      ; „
+%endif
  stosb
  mov si,K_FACE
  call cat_es
+%ifdef ENGLISH
+ mov al,0xd3                      ; ”
+%else
  mov al,0xd2                      ; “
+%endif
  stosb
  ret
 
+%ifdef ENGLISH
+q_copy1:   db 'The font ',0
+%else
 q_copy1:   db 'Die Schrift ',0
+%endif
+%ifdef ENGLISH
 q_copy2:   db ' (',0
+%else
+q_copy2:   db ' (',0
+%endif
+%ifdef ENGLISH
+q_copy3:   db ') is not installed.',13,'Copy it to GEOWORKS\FONT now?',0
+%else
 q_copy3:   db ') ist nicht installiert.',13,'Jetzt nach GEOWORKS\FONT kopieren?',0
+%endif
+%ifdef ENGLISH
+q_repl1:   db 'GEOWORKS\FONT already holds another file ',0
+%else
 q_repl1:   db 'In GEOWORKS\FONT liegt schon eine andere Datei ',0
+%endif
+%ifdef ENGLISH
+q_repl2:   db '.',13,'Replace it with this version of ',0
+%else
 q_repl2:   db '.',13,'Soll sie durch diese Fassung von ',0
+%endif
+%ifdef ENGLISH
+q_repl3:   db '?',0
+%else
 q_repl3:   db ' ersetzt werden?',0
+%endif
+%ifdef ENGLISH
+q_id1:     db 13,'Note: the font ID is already used there by ',0
+%else
 q_id1:     db 13,'Achtung: Die Font-ID ist dort schon durch ',0
+%endif
+%ifdef ENGLISH
+q_id2:     db '. GeoWorks will then use only one of the two fonts.',0
+%else
 q_id2:     db ' belegt. GeoWorks benutzt dann nur eine der beiden Schriften.',0
+%endif
+%ifdef ENGLISH
+q_restart: db 13,'(Takes effect after restarting GeoWorks.)',0
+%else
 q_restart: db 13,'(Wirksam nach einem Neustart von GeoWorks.)',0
+%endif
+%ifdef ENGLISH
+q_del1:    db ') is installed.',13,'Delete it from GEOWORKS\FONT?',0
+%else
 q_del1:    db ') ist installiert.',13,'Soll sie aus GEOWORKS\FONT gel',0x9a,'scht werden?',0
+%endif
+%ifdef ENGLISH
+q_delc1:   db 'GEOWORKS\FONT holds an identical copy of this font (',0
+%else
 q_delc1:   db 'In GEOWORKS\FONT liegt eine gleiche Kopie dieser Schrift (',0
+%endif
+%ifdef ENGLISH
+q_delc2:   db ').',13,'Delete this copy?',0
+%else
 q_delc2:   db ').',13,'Diese Kopie l',0x9a,'schen?',0
+%endif
+%ifdef ENGLISH
+q_del2:    db 13,'This cannot be undone.',0
+%else
 q_del2:    db 13,'Das l',0x8a,'sst sich nicht r',0x9f,'ckg',0x8a,'ngig machen.',0
+%endif
 
 close_ask:
  mov ax,0x419a

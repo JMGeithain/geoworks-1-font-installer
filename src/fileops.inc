@@ -432,8 +432,16 @@ choose_offer:
  mov [V_ASK],ax
  ret
 
+%ifdef ENGLISH
+m_sysfont: db 'This is a GeoWorks system font. It stays installed.',0
+%else
 m_sysfont: db 'Das ist eine Systemschrift von GeoWorks. Sie bleibt installiert.',0
+%endif
+%ifdef ENGLISH
+m_already: db 'This font is already installed: the same file is in GEOWORKS\FONT.',0
+%else
 m_already: db 'Diese Schrift ist schon installiert: die gleiche Datei liegt in GEOWORKS\FONT.',0
+%endif
 
 ; ----------------------------------------------------------------------
 ; Kopieren nach FONT
@@ -461,8 +469,16 @@ want_install:
 .ask:
  mov word [V_ASK],Q_COPY
  jmp open_ask
+%ifdef ENGLISH
+m_nofont: db 'Open a font first (File > Open).',0
+%else
 m_nofont: db 'Zuerst eine Schrift ',0x9a,'ffnen (Datei > ',0x85,'ffnen).',0
+%endif
+%ifdef ENGLISH
+m_isinst: db 'This file is already in GEOWORKS\FONT.',0
+%else
 m_isinst: db 'Diese Datei liegt schon in GEOWORKS\FONT.',0
+%endif
 
 do_copy:
  mov es,[V_BSEG]
@@ -627,12 +643,36 @@ reload:
  mov word [V_ASK],Q_NONE
  ret
 
+%ifdef ENGLISH
+m_copied: db 'Copied to GEOWORKS\FONT. Restart GeoWorks, then the font is available in all programs.',0
+%else
 m_copied: db 'Kopiert nach GEOWORKS\FONT. GeoWorks neu starten, dann ist die Schrift in allen Programmen da.',0
+%endif
+%ifdef ENGLISH
+m_short:  db 'The copy is incomplete. Please check the free space on the drive.',0
+%else
 m_short:  db 'Die Kopie ist unvollst',0x8a,'ndig. Bitte Platz auf dem Laufwerk pr',0x9f,'fen.',0
+%endif
+%ifdef ENGLISH
+m_eread:  db 'Error reading the font file',0
+%else
 m_eread:  db 'Fehler beim Lesen der Schriftdatei',0
+%endif
+%ifdef ENGLISH
+m_ewrite: db 'Error writing to GEOWORKS\FONT',0
+%else
 m_ewrite: db 'Fehler beim Schreiben in GEOWORKS\FONT',0
+%endif
+%ifdef ENGLISH
+m_edst:   db 'GEOWORKS\FONT could not be written',0
+%else
 m_edst:   db 'GEOWORKS\FONT lie',0xa7,' sich nicht beschreiben',0
+%endif
+%ifdef ENGLISH
+m_esrc:   db 'The font file could not be opened again',0
+%else
 m_esrc:   db 'Die Schriftdatei lie',0xa7,' sich nicht mehr ',0x9a,'ffnen',0
+%endif
 
 ; ----------------------------------------------------------------------
 ; Löschen aus FONT
@@ -667,8 +707,16 @@ want_delete:
 .ask:
  mov word [V_ASK],Q_DELETE
  jmp open_ask
+%ifdef ENGLISH
+m_notin: db 'This font is not in GEOWORKS\FONT - there is nothing to delete there.',0
+%else
 m_notin: db 'Diese Schrift liegt nicht in GEOWORKS\FONT - dort ist nichts zu l',0x9a,'schen.',0
+%endif
+%ifdef ENGLISH
+m_gone:  db 'The font has already been deleted.',0
+%else
 m_gone:  db 'Die Schrift wurde schon gel',0x9a,'scht.',0
+%endif
 
 do_delete:
  mov es,[V_BSEG]
@@ -712,8 +760,16 @@ do_delete:
  call set_msg
  pop ax
  jmp add_code
+%ifdef ENGLISH
+m_deleted: db 'Deleted. After the next start of GeoWorks the font is no longer in the list.',0
+%else
 m_deleted: db 'Gel',0x9a,'scht. Nach dem n',0x8a,'chsten Start von GeoWorks ist die Schrift nicht mehr in der Liste.',0
+%endif
+%ifdef ENGLISH
+m_edel:    db 'Deleting failed - maybe GeoWorks is using the font right now',0
+%else
 m_edel:    db 'L',0x9a,'schen ging nicht - vielleicht benutzt GeoWorks die Schrift gerade',0
+%endif
 
 ; Puffer 2 * CHUNK zum Kopieren und Vergleichen -> V_CSEG, CF = kein Speicher
 alloc_cbuf:

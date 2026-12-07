@@ -616,7 +616,11 @@ launch_path:
  mov byte [es:di],0
  ret
 
+%ifdef ENGLISH
+s_lfail: db 'The file could not be opened: ',0
+%else
 s_lfail: db 'Die Datei lie',0xa7,' sich nicht ',0x9a,'ffnen: ',0
+%endif
 
 ; ======================================================================
 ; kleine Hilfen
@@ -712,7 +716,11 @@ put_n32:
  div bl
  or ah,ah
  jnz .o
- mov byte [es:di],'.'
+%ifdef ENGLISH
+ mov byte [es:di],','             ; 10,039
+%else
+ mov byte [es:di],'.'             ; 10.039
+%endif
  inc di
  jmp .o
 .e:
@@ -817,7 +825,11 @@ add_code:
  mov byte [es:di],')'
  mov byte [es:di+1],0
  ret
+%ifdef ENGLISH
+s_code: db ' (error ',0
+%else
 s_code: db ' (Fehler ',0
+%endif
 
 %include "font.inc"
 %include "fileops.inc"

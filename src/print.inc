@@ -5,10 +5,26 @@
 
 %define PC_CHUNK  0x40      ; PrintControl im Oberflächenblock (postbuild.pl)
 
+%ifdef ENGLISH
+s_ptitle: db 'Font sample',0
+%else
 s_ptitle: db 'Schriftprobe',0
+%endif
+%ifdef ENGLISH
+s_pdone:  db 'The sample sheet was sent to the printer.',0
+%else
 s_pdone:  db 'Das Probeblatt ging an den Drucker.',0
+%endif
+%ifdef ENGLISH
+s_tab:    db 'Character table (20h to FFh)',0
+%else
 s_tab:    db 'Zeichentabelle (20h bis FFh)',0
+%endif
+%ifdef ENGLISH
+s_docname: db 'Font sample',0
+%else
 s_docname: db 'Schriftprobe',0
+%endif
 
 ; Seitenbereich 1..1 für den Druckdialog
 set_print_range:

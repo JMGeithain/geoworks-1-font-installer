@@ -1,0 +1,84 @@
+# Font Installer help -> real help window (tools/gen_helptext.py).
+# Lines: "H " heading, "T " text, "B " bullet, "C " continuation of a
+# bullet, "S " highlighted line, empty line = end of paragraph.
+S To scroll: the scroll bar on the right or the buttons Page up and Page down.
+
+H WHAT FOR?
+T The Font Installer shows a GeoWorks font file (*.FNT), checks whether
+T it contains the umlauts, the ß and the Euro sign, and installs it: it
+T copies it into the folder GEOWORKS\FONT or deletes it from there.
+
+H OPENING A FONT
+B Double-click a .FNT file in GeoManager (this needs the entry in
+C GEOS.INI, see README.TXT).
+B Or Open… (button, File menu, key O): the GeoWorks file selector
+C appears with drives, folders and font files (*.FNT). Double-click a
+C file or press Open to load it; double-click a folder to go into it.
+C Cancel or Esc closes the selector.
+B Started without a file, the program shows the file selector in
+C GEOWORKS\FONT right away, that is all installed fonts.
+
+H WHAT IS SHOWN
+B Name, file name with folder, size, font ID and the kind of font:
+C bitmap font (fixed point sizes), outline (Nimbus, any size) or
+C printer font.
+B Whether the font is installed. Green: it is in GEOWORKS\FONT.
+C Orange: not installed. If a file with the same name or the same font
+C ID is already there, this is shown as well.
+B The character check: Ä Ö Ü ä ö ü ß and €. yes = present, missing =
+C not in the file, partly = only in some sizes.
+B Euro: in the GEOS character set the Euro sign has the place DBh, where
+C the general currency sign (circle with four strokes) used to be. The
+C Font Installer looks at the shape: the old sign is the same on the
+C left and on the right, the € is not. "no" means: the old sign is still
+C there. "check" means: the shape could not be recognised for sure (for
+C example in symbol fonts) – then look at the large character in the box.
+B Below are all upper and lower case letters and the digits. Green: in
+C the file. Red: missing. Orange: only in some sizes. So you see at once
+C whether, for example, a font has no lower case letters.
+B The font sample in several sizes and, on the right, the character DBh
+C in large.
+
+H INSTALLING
+B If the font is not in GEOWORKS\FONT, the program asks right after
+C opening whether to copy it there. Later: Install… (button, File menu,
+C key I).
+B If another file with the same name is already there, it asks whether
+C to replace it.
+B If another font already has the same font ID, the program warns you:
+C GeoWorks will then use only one of the two.
+B GeoWorks reads the fonts at start-up. After copying, exit and restart
+C GeoWorks; then the font is in the font menu of all programs.
+
+H DELETING
+B If the font is in GEOWORKS\FONT, the program asks after opening
+C whether to delete it. Later: Delete… (button, File menu, key D or
+C Del). This cannot be undone.
+B The system fonts Berkeley, Bison, URW Roman, URW Sans, URW Mono, LED
+C and the printer fonts are not deleted – GeoWorks and the printers do
+C not work properly without them.
+B If the program reports an error, GeoWorks is using the file right now.
+C Then restart GeoWorks and delete the font right after that.
+
+H PREVIEW
+B If GeoWorks knows the font (it is in GEOWORKS\FONT and was there at
+C start-up), GeoWorks draws the sample itself – in all sizes.
+B Otherwise the Font Installer draws the characters from the file: for
+C bitmap fonts in a size close to 18 point, normal and double size. Pure
+C outline fonts are shown by GeoWorks only after installation.
+
+H PRINTING A SAMPLE SHEET
+B File > Print… opens the GeoWorks print dialog. The sheet contains all
+C details, the character check, the font sample in several sizes and a
+C character table from 20h to FFh.
+B For a sample sheet in all sizes, install the font first and restart
+C GeoWorks.
+
+H KEYS
+B O open, I install, D or Del delete.
+B Esc closes the file selector, the question (like No), this help and
+C the window About Font Installer.
+
+H ABOUT
+B File > About Font Installer or the Info button shows version, logo
+C and copyright. OK, Enter or Esc closes the window.

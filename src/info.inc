@@ -140,11 +140,31 @@ center_cs:
 .x:
  jmp text_cs
 
+%ifdef ENGLISH
+s_iname:  db 'Font Installer',0
+%else
 s_iname:  db 'Font-Installer',0
+%endif
 s_iver:   db 'Version 1.6',0
 s_icopy:  db '2026 ',0xA9,' by M',0x9A,'llerjaner',0
 s_iauth:  db 'Johannes M',0x9A,'ller, Syhra',0
+%ifdef ENGLISH
+s_idesc1: db 'View, check, install and delete',0
+%else
 s_idesc1: db 'Schriften f',0x9f,'r GeoWorks 1 ansehen,',0
+%endif
+%ifdef ENGLISH
+s_idesc2: db 'fonts for GeoWorks 1',0
+%else
 s_idesc2: db 'pr',0x9f,'fen, installieren und l',0x9a,'schen',0
+%endif
+%ifdef ENGLISH
+s_imodel: db 'Model: Font Viewer (FreeGEOS)',0
+%else
 s_imodel: db 'Vorbild: Font Viewer (FreeGEOS)',0
+%endif
+%ifdef ENGLISH
+s_ilic:   db 'Apache License 2.0',0
+%else
 s_ilic:   db 'Apache-Lizenz 2.0',0
+%endif

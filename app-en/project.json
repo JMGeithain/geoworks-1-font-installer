@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "fntinsen",
+  "kind": "application",
+  "backend": "ensemble12",
+  "cpu": "8086",
+  "long_name": "Font Installer",
+  "token": "FNTE",
+  "sources": [
+    {
+      "language": "nasm",
+      "path": "fntinsen.nasm"
+    }
+  ],
+  "view": {
+    "width": 620,
+    "height": 460
+  },
+  "native_runtime_tested": false
+}

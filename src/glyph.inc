@@ -3,20 +3,52 @@
 ; GeoWorks selbst (GrSetFont mit der Font-ID); sonst zeichnet das Programm
 ; die Bitmap-Zeichen aus der Datei (Größe in V_GSEG) Zeile für Zeile.
 
+%ifdef ENGLISH
+s_pangram: db 'The quick brown fox jumps over the lazy dog.',0
+%else
 s_pangram: db 'Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.',0
+%endif
 s_upper:   db 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ',0x80,0x85,0x86,0
 s_lower:   db 'abcdefghijklmnopqrstuvwxyz ',0x8a,0x9a,0x9f,0xa7,0
 s_digits:  db '0123456789 ',0xdb,' $ % & ( ) ! ? ',0xe3,0xd2,' @ * + = /',0
 s_euro1:   db 0xdb,0
 out_sizes: db 10,12,14,18,24,36,0
+%ifdef ENGLISH
+s_pang18:  db 'The quick brown fox jumps over',0
+%else
 s_pang18:  db 'Franz jagt im komplett verwahrlosten Taxi',0
+%endif
+%ifdef ENGLISH
+s_pang24:  db 'The quick brown fox',0
+%else
 s_pang24:  db 'Franz jagt im Taxi',0
+%endif
+%ifdef ENGLISH
+s_pang36:  db 'Quick fox',0
+%else
 s_pang36:  db 'Franz jagt',0
+%endif
 s_ptlab:   db ' Pt',0
+%ifdef ENGLISH
+s_fromfile: db 'Drawn from the file (bitmap ',0
+%else
 s_fromfile: db 'Aus der Datei gezeichnet (Bitmap ',0
+%endif
+%ifdef ENGLISH
+s_fromf2:  db ' point). GeoWorks shows all sizes after installing and a restart.',0
+%else
 s_fromf2:  db ' Punkt). Alle Gr',0x9a,0xa7,'en zeigt GeoWorks nach dem Installieren und einem Neustart.',0
+%endif
+%ifdef ENGLISH
+s_nopre:   db 'Outline only: GeoWorks shows the preview once the font is installed and GeoWorks has been restarted.',0
+%else
 s_nopre:   db 'Nur Outline: Die Vorschau zeigt GeoWorks erst, wenn die Schrift installiert ist und GeoWorks neu gestartet wurde.',0
+%endif
+%ifdef ENGLISH
+s_box:     db 'Place DBh',0
+%else
 s_box:     db 'Platz DBh',0
+%endif
 
 ; ab V_CY bis V_GY, Breite V_PW (DI = GState)
 draw_preview:

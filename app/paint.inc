@@ -273,8 +273,16 @@ paint:
  call text_cs
  jmp paint_msg_bottom
 
+%ifdef ENGLISH
+s_title: db 'Font Installer',0
+%else
 s_title: db 'Font-Installer',0
+%endif
+%ifdef ENGLISH
+s_empty: db 'File > Open',0xc9,' selects a font file (*.FNT).',0
+%else
 s_empty: db 'Datei > ',0x85,'ffnen',0xc9,' w',0x8a,'hlt eine Schriftdatei (*.FNT).',0
+%endif
 
 paint_font:
  TRACE 'paint_font'
@@ -464,9 +472,17 @@ cat_es_lim:
  jmp cat_es_lim
 .d:
  ret
+%ifdef ENGLISH
+s_file:  db 'File: ',0
+%else
 s_file:  db 'Datei: ',0
+%endif
 s_dot:   db '   ',0xe1,'   ',0
+%ifdef ENGLISH
+s_bytes: db ' bytes',0
+%else
 s_bytes: db ' Bytes',0
+%endif
 
 ; "Font-ID 0202h  ·  Bitmap-Schrift: 9, 10, 12 Punkt" -> K_TXT
 info_kind:
@@ -506,12 +522,36 @@ info_kind:
 .end:
  mov byte [es:di],0
  ret
+%ifdef ENGLISH
+s_fid:  db 'Font ID ',0
+%else
 s_fid:  db 'Font-ID ',0
+%endif
+%ifdef ENGLISH
+s_prn:  db 'Printer font: ',0
+%else
 s_prn:  db 'Druckerschrift: ',0
+%endif
+%ifdef ENGLISH
+s_outl: db 'Outline (Nimbus), any size',0
+%else
 s_outl: db 'Outline (Nimbus), jede Gr',0x9a,0xa7,'e',0
+%endif
+%ifdef ENGLISH
+s_plus: db ', plus bitmaps: ',0
+%else
 s_plus: db ', dazu Bitmaps: ',0
+%endif
+%ifdef ENGLISH
+s_bmp:  db 'Bitmap font: ',0
+%else
 s_bmp:  db 'Bitmap-Schrift: ',0
+%endif
+%ifdef ENGLISH
+s_pt:   db ' point',0
+%else
 s_pt:   db ' Punkt',0
+%endif
 
 ; Punktgrößen aufsteigend ohne Doppel an ES:DI
 list_sizes:
@@ -615,15 +655,47 @@ info_where:
  mov byte [es:di],0
  mov ax,2
  ret
+%ifdef ENGLISH
+s_w_inst:   db 'Installed ',0xd0,' it is in GEOWORKS\FONT',0
+%else
 s_w_inst:   db 'Installiert ',0xd0,' liegt in GEOWORKS\FONT',0
+%endif
+%ifdef ENGLISH
+s_w_sys:    db ' (system font, will not be deleted)',0
+%else
 s_w_sys:    db ' (Systemschrift, wird nicht gel',0x9a,'scht)',0
+%endif
+%ifdef ENGLISH
+s_w_gone:   db 'Deleted ',0xd0,' gone after the next start of GeoWorks',0
+%else
 s_w_gone:   db 'Gel',0x9a,'scht ',0xd0,' fehlt nach dem n',0x8a,'chsten Start von GeoWorks',0
+%endif
+%ifdef ENGLISH
+s_w_same:   db 'Installed ',0xd0,' the same file is in GEOWORKS\FONT',0
+%else
 s_w_same:   db 'Installiert ',0xd0,' die gleiche Datei liegt in GEOWORKS\FONT',0
+%endif
+%ifdef ENGLISH
+s_w_new:    db ' (just copied: takes effect after restarting GeoWorks)',0
+%else
 s_w_new:    db ' (eben kopiert: wirksam nach einem Neustart von GeoWorks)',0
+%endif
+%ifdef ENGLISH
+s_w_not:    db 'Not installed',0
+%else
 s_w_not:    db 'Nicht installiert',0
+%endif
+%ifdef ENGLISH
+s_w_other:  db ' ',0xd0,' GEOWORKS\FONT holds a different version of ',0
+%else
 s_w_other:  db ' ',0xd0,' in GEOWORKS\FONT liegt eine andere Fassung von ',0
+%endif
 s_w_other2: db 0
+%ifdef ENGLISH
+s_w_id:     db ' ',0xd0,' the font ID is already used there by ',0
+%else
 s_w_id:     db ' ',0xd0,' die Font-ID ist dort schon belegt durch ',0
+%endif
 
 ; ----------------------------------------------------------------------
 ; Zeichenprüfung: Ä Ö Ü ä ö ü ß €
@@ -708,8 +780,16 @@ draw_checks:
  add word [V_CY],15
 .ret:
  ret
+%ifdef ENGLISH
+s_chk: db 'Special:',0
+%else
 s_chk: db 'Zeichen:',0
+%endif
+%ifdef ENGLISH
+s_oldcur: db 'The Euro sign',39,'s place (DBh) still holds the old currency sign (circle with four strokes).',0
+%else
 s_oldcur: db 'Auf dem Platz des Euro-Zeichens (DBh) steht noch das alte W',0x8a,'hrungszeichen (Kreis mit vier Strichen).',0
+%endif
 
 ; SI = Nummer des Zeichens -> CS:SI Wort, AX Farbe (0 gut, 1 fehlt, 2 teils)
 check_word:
@@ -759,12 +839,36 @@ check_word:
  mov si,w_unk
  mov ax,2
  ret
+%ifdef ENGLISH
+w_yes:  db 'yes',0
+%else
 w_yes:  db 'ja',0
+%endif
+%ifdef ENGLISH
+w_no:   db 'missing',0
+%else
 w_no:   db 'fehlt',0
+%endif
+%ifdef ENGLISH
+w_part: db 'partly',0
+%else
 w_part: db 'teils',0
+%endif
+%ifdef ENGLISH
+w_euro: db 'Euro yes',0
+%else
 w_euro: db 'Euro ja',0
+%endif
+%ifdef ENGLISH
+w_cur:  db 'no',0
+%else
 w_cur:  db 'nein',0
+%endif
+%ifdef ENGLISH
+w_unk:  db 'check',0
+%else
 w_unk:  db 'pr',0x9f,'fen',0
+%endif
 
 ; ----------------------------------------------------------------------
 ; Alphabet: jeder Buchstabe grün (da), orange (teils) oder rot (fehlt)
@@ -772,10 +876,26 @@ w_unk:  db 'pr',0x9f,'fen',0
 abc_rows: dw s_abc1, 0, 26
           dw s_abc2, 26, 26
           dw s_abc3, 52, 10
+%ifdef ENGLISH
+s_abc1: db 'Upper case:',0
+%else
 s_abc1: db 'Gro',0xa7,'buchstaben:',0
+%endif
+%ifdef ENGLISH
+s_abc2: db 'Lower case:',0
+%else
 s_abc2: db 'Kleinbuchstaben:',0
+%endif
+%ifdef ENGLISH
+s_abc3: db 'Digits:',0
+%else
 s_abc3: db 'Ziffern:',0
+%endif
+%ifdef ENGLISH
+s_miss: db 'Red = missing in the file, orange = only in some sizes.',0
+%else
 s_miss: db 'Rot = fehlt in der Datei, orange = nur in manchen Gr',0x9a,0xa7,'en.',0
+%endif
 draw_abc:
  mov word [V_BEST],0              ; Zeile 0..2
  mov word [V_BPT],0               ; fehlt etwas?

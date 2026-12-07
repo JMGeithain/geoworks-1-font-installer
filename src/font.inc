@@ -151,7 +151,11 @@ load_font:
  call set_msg
  stc
  ret
+%ifdef ENGLISH
+s_nofnt: db 'Not a GeoWorks font file (BSWF signature missing): ',0
+%else
 s_nofnt: db 'Keine GeoWorks-Schriftdatei (Kennung BSWF fehlt): ',0
+%endif
 
 ; V_LOADED: GeoWorks kennt genau diese Schrift (Vorschau mit GrSetFont)
 set_loaded:

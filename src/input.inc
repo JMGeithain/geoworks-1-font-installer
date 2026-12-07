@@ -74,7 +74,11 @@ kbd_char:
  je .open
  cmp al,'i'
  je .inst
- cmp al,'l'
+%ifdef ENGLISH
+ cmp al,'d'                       ; D = delete
+%else
+ cmp al,'l'                       ; L = löschen
+%endif
  je .del
  jmp .pass
 .open:

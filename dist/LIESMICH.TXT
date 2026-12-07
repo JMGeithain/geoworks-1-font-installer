@@ -57,6 +57,7 @@ NEU IN 1.6
   - Oeffnen mit der echten Datei-Auswahlbox von GeoWorks
   - Fenster "Info ueber Font-Installer" mit Logo (wie die anderen Programme)
   - Esc schliesst Hilfe, Info, Frage und Dateiauswahl
+  - englische Ausgabe FNTINSEN.GEO ("Font Installer", siehe README.TXT)
 
 BAUEN
   SDK=/pfad/zu/pcgeos-1-sdk-v2 ./build.sh      -> out/FNTINST.GEO
