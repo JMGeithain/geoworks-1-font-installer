@@ -251,11 +251,6 @@ paint:
  mov cx,[V_FW]
  mov dx,[V_FH]
  call fill
- mov ax,[V_MODE]
- cmp ax,1
- jne .p0
- jmp paint_list
-.p0:
  mov es,[V_BSEG]
  cmp word [es:K_HAVE],0
  jne paint_font
@@ -279,7 +274,7 @@ paint:
  jmp paint_msg_bottom
 
 s_title: db 'Font-Installer',0
-s_empty: db 'Datei > ',0x85,'ffnen w',0x8a,'hlt eine Schriftdatei (*.FNT).',0
+s_empty: db 'Datei > ',0x85,'ffnen',0xc9,' w',0x8a,'hlt eine Schriftdatei (*.FNT).',0
 
 paint_font:
  TRACE 'paint_font'

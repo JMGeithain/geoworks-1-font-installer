@@ -10,8 +10,8 @@
 ; GeodeGetResourceHandle = Kernel 150.
 
 %define UI_RES     3        ; Oberflächenblock
-%define D_DLG      0xA8     ; Fragefenster (GenSummons, Klasse 84)
-%define D_PROMPT   0xAE     ; Frage (GenTextDisplay, Klasse 85)
+%define D_DLG      0x90     ; Fragefenster (GenSummons, Klasse 84)
+%define D_PROMPT   0x96     ; Frage (GenTextDisplay, Klasse 85)
 
 ; AX Nachricht, SI Chunk im Oberflächenblock, CX/DX/BP Werte
 ui_call:
@@ -36,6 +36,11 @@ open_ask:
  je .copy
  cmp ax,Q_DELETE
  je .del
+ cmp ax,Q_OPEN
+ jne .none
+ mov word [V_ASK],Q_NONE
+ jmp open_dialog
+.none:
  ret
 .copy:
  cmp word [es:K_SAME],2
@@ -157,11 +162,3 @@ dlg_ok:
 .r:
  retf
 
-; Nein (0x0C08; der Knopf schließt das Fenster selbst)
-dlg_cancel:
- call ready
- jc .r
- mov word [V_ASK],Q_NONE
- call repaint
-.r:
- retf

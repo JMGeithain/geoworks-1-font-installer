@@ -4,10 +4,13 @@
 # icon) and GWTEST 1.1 (PrintControl of the spool library):
 #  * Datei: own group (Oeffnen..., Installieren..., Loeschen...) and the
 #    PrintControl (Drucken...); Motif merges both and adds Verlassen
-#  * Hilfe: "Hilfe zum Font-Installer" and "Ueber den Font-Installer",
-#    both real dialogs with a formatted GenTextDisplay
-#  * tool bar: Oeffnen, Installieren, Loeschen, Hilfe, Info
-#  * question dialog (GenSummons) with Ja / Nein
+#  * Hilfe: "Hilfe zum Font-Installer" (real dialog with a formatted
+#    GenTextDisplay, Schliessen = ESC) and "Info ueber Font-Installer"
+#  * tool bar (real GenTriggers): Oeffnen, Installieren, Loeschen, Hilfe, Info
+#  * question dialog (GenSummons) with Ja / Nein (Nein = ESC)
+#  * info dialog as BeispielApp 2.4 / Translator: GenView drawn by the
+#    process (name, version, JME logo, copyright), OK = Enter or ESC
+#  * open dialog: the GeoWorks file selector (as the PDF-Betrachter)
 #  * application icon (moniker list + six bitmap resources)
 # usage: postbuild.pl in.geo out.geo icon_dir width height
 # The chunk handles below must match src/dialog.inc and src/print.inc.
@@ -51,15 +54,21 @@ die "PrintControl chunk moved: update PC_CHUNK\n" unless $pc_h==0x40;
 my ($hm,$hm_m,$hm_hints,$ht,$ht_m)=map {$alloc->()} 1..5;
 my %H; $H{$_}=$alloc->() for qw(dlgh text texth txt crun cel prun pel bar barh up upm dn dnm cl clm);
 my ($it,$it_m)=map {$alloc->()} 1..2;
-my %I; $I{$_}=$alloc->() for qw(dlgh text texth txt crun cel prun pel bar barh cl clm);
 my $vh=$alloc->();
 my ($tb,$tb_hints)=map {$alloc->()} 1..2;
 my @tools=(["\x85ffnen\xc9",0x0c00,'proc'],["Installieren\xc9",0x0c01,'proc'],["L\x9aschen\xc9",0x0c03,'proc'],
-           ['Hilfe',$ht,'dlg'],['Info',$it,'dlg']);
+           ['Hilfe',$ht,'dlg'],['Info',0x0c05,'proc']);
 my @tbh=map {[$alloc->(),$alloc->()]} @tools;
 my %D; $D{$_}=$alloc->() for qw(grp dlg dlgm dlgh prompt bar barh ok okm okh can canm);
-die "dialog chunks moved: update D_DLG/D_PROMPT\n" unless $D{dlg}==0xa8 && $D{prompt}==0xae;
-die "help/info chunk numbers changed: rebuild the help text\n" unless $H{cel}==0x5a && $H{pel}==0x5e && $I{cel}==0x7e && $I{pel}==0x82;
+my %I; $I{$_}=$alloc->() for qw(dlg dlg_m dlg_h view bar bar_h ok ok_m ok_h);
+my %O; $O{$_}=$alloc->() for qw(dlg glyph glyph_m dlg_h fs fs_h bar bar_h open open_m open_h cancel cancel_m);
+# the app needs these numbers (src/dialog.inc, src/info.inc, src/opendlg.inc)
+my %want=(D_DLG=>$D{dlg},D_PROMPT=>$D{prompt},D_INFO=>$I{dlg},OD_DLG=>$O{dlg},OD_FS=>$O{fs},OD_OPEN=>$O{open});
+for my $k (sort keys %want) {
+  my $src=join '',map {slurp($_)} glob('src/*.inc');
+  my ($v)=$src=~/%define\s+$k\s+(0x[0-9A-Fa-f]+)/ or die "$k not defined in src\n";
+  die sprintf("%s: src has %s, postbuild builds 0x%X\n",$k,$v,$want{$k}) unless hex($v)==$want{$k};
+}
 my $last=$next-2;
 
 my %chunks=($primary_h=>[$primary,3],$title_h=>[text_moniker($title),2]);
@@ -102,19 +111,11 @@ $chunks{$H{up}}=[base(68,sibling=>[$H{dn},SAME_BLOCK],moniker=>$H{upm}).pack('vv
 $chunks{$H{upm}}=[moniker('Seite hoch',0xff),2];
 $chunks{$H{dn}}=[base(68,sibling=>[$H{cl},SAME_BLOCK],moniker=>$H{dnm}).pack('vvv',$H{text},SAME_BLOCK,0x226c),3];
 $chunks{$H{dnm}}=[moniker('Seite runter',0xff),2];
-$chunks{$H{cl}}=[base(68,sibling=>[$H{bar}|1,SAME_BLOCK],moniker=>$H{clm},states=>0xc080).pack('vvv',0,0,0),3];
-$chunks{$H{clm}}=[moniker("Schlie\xa7en",0xff),2];
-# info dialog ("Ueber den Font-Installer"): same build, shorter, only Schliessen
-$chunks{$it}=[base(80,sibling=>[$hm|1,SAME_BLOCK],child=>[$I{text},SAME_BLOCK],moniker=>$it_m,hints=>$I{dlgh}).pack('C',0x42),3];
-$chunks{$it_m}=[moniker("\x9fber den Font-Installer",0),2];
-$chunks{$I{dlgh}}=[pack('v8',0x4041,0x10,0x10c7,0x1081,0,0,0x8300,0x8300),2];
-$chunks{$I{text}}=[base(85,sibling=>[$I{bar},SAME_BLOCK],hints=>$I{texth}).pack('v10',$I{txt},$I{crun},$I{prun},0,0,0x00c2,0xffff,0,0x01c0,11).pack('CC',0x22,0xc2),3];
-$chunks{$I{texth}}=[pack('v4',0x4200,8,0x600f,0),2];
-$chunks{$I{$_}}=[slurp("out/info_$_.bin"),2] for qw(txt crun cel prun pel);
-$chunks{$I{bar}}=[base(80,sibling=>[$it|1,SAME_BLOCK],child=>[$I{cl},SAME_BLOCK],hints=>$I{barh}).pack('C',0x82),3];
-$chunks{$I{barh}}=[pack('vv',0x4042,4),2];
-$chunks{$I{cl}}=[base(68,sibling=>[$I{bar}|1,SAME_BLOCK],moniker=>$I{clm},states=>0xc080).pack('vvv',0,0,0),3];
-$chunks{$I{clm}}=[moniker("Schlie\xa7en",0xff),2];
+$chunks{$H{cl}}=[base(68,sibling=>[$H{bar}|1,SAME_BLOCK],moniker=>$H{clm},accel=>0x0f1b,states=>0xc080).pack('vvv',0,0,0),3];
+$chunks{$H{clm}}=[moniker("Schlie\xa7en",0xfe),2];   # 0xFE = cancel moniker: ESC closes
+# "Info ueber Font-Installer" in the Hilfe menu: trigger to the process (0x0C05)
+$chunks{$it}=[base(68,sibling=>[$hm|1,SAME_BLOCK],moniker=>$it_m,states=>0xc004).pack('vvv',0,0x1000,0x0c05),7];
+$chunks{$it_m}=[moniker("Info \x9fber Font-Installer",0),2];
 
 # tool bar above the view (hint 0x402B: side by side, as in GeoZeit)
 $chunks{$tb}=[base(80,sibling=>[$view_h,SAME_BLOCK],child=>[$tbh[0][0],SAME_BLOCK],hints=>$tb_hints).pack('C',2),3];
@@ -133,7 +134,7 @@ for my $i (0..$#tools) {
 # question dialog, built like the input dialog of GeoZeit: GenSummons in an
 # invisible group, text display for the question, reply bar Ja / Nein
 $chunks{$D{grp}}=[base(80,sibling=>[$primary_h|1,SAME_BLOCK],child=>[$D{dlg},SAME_BLOCK]).pack('C',0x0c),3];
-$chunks{$D{dlg}}=[base(84,sibling=>[$D{grp}|1,SAME_BLOCK],child=>[$D{prompt},SAME_BLOCK],moniker=>$D{dlgm},hints=>$D{dlgh}).pack('C12',0x62,(0)x10,0x80),3];
+$chunks{$D{dlg}}=[base(84,sibling=>[$I{dlg},SAME_BLOCK],child=>[$D{prompt},SAME_BLOCK],moniker=>$D{dlgm},hints=>$D{dlgh}).pack('C12',0x62,(0)x10,0x80),3];
 $chunks{$D{dlgm}}=[moniker('Font-Installer',0xff),2];
 $chunks{$D{dlgh}}=[pack('v4',0x401d,4,0x402a,4),2];
 $chunks{$D{prompt}}=[base(85,sibling=>[$D{bar},SAME_BLOCK]).pack('v10',0,0,0x2000,0,0,0x011a,0xffff,0,0x01a0,5).pack('CC',0x02,0x40),3];
@@ -142,8 +143,53 @@ $chunks{$D{barh}}=[pack('vv',0x4042,4),2];
 $chunks{$D{ok}}=[base(68,sibling=>[$D{can},SAME_BLOCK],moniker=>$D{okm},hints=>$D{okh}).pack('vvv',0,0x1000,0x0c07),7];
 $chunks{$D{okm}}=[moniker('Ja',0xff),2];
 $chunks{$D{okh}}=[pack('vv',0x4003,4),2];
-$chunks{$D{can}}=[base(68,sibling=>[$D{bar}|1,SAME_BLOCK],moniker=>$D{canm},states=>0xc080).pack('vvv',0,0x1000,0x0c08),7];
-$chunks{$D{canm}}=[moniker('Nein',0xff),2];
+$chunks{$D{can}}=[base(68,sibling=>[$D{bar}|1,SAME_BLOCK],moniker=>$D{canm},accel=>0x0f1b,states=>0xc080).pack('vvv',0,0,0),3];
+$chunks{$D{canm}}=[moniker('Nein',0xfe),2];   # ESC = Nein
+
+# ---- "Info ueber Font-Installer" (BeispielApp 2.4, as Translator / Net) ----
+# GenSummons (84) in the invisible group; inside a GenView of fixed size
+# INFO_W x INFO_H whose output is the process (src/info.inc draws name,
+# version, JME logo and copyright) and a reply bar with "OK" (default; state
+# 0x80 closes; moniker byte 0xFE = cancel button, so ESC closes; accelerator
+# 0x0F1B as well)
+my ($iw,$ih)=(260,258);
+$chunks{$I{dlg}}=[base(84,sibling=>[$O{dlg},SAME_BLOCK],child=>[$I{view},SAME_BLOCK],moniker=>$I{dlg_m},hints=>$I{dlg_h}).pack('C12',0x62,(0)x10,0x80),3];
+$chunks{$I{dlg_m}}=[moniker("Info \x9fber Font-Installer",0xff),2];
+$chunks{$I{dlg_h}}=[pack('v4',0x401d,4,0x402a,4),2];
+{ my $v=base(75,sibling=>[$I{bar},SAME_BLOCK]); $v.="\0" x (71-length($v));
+  my %f=(0x20=>1,0x24=>1,0x2a=>15,0x2e=>0x8000,0x32=>$iw,0x34=>$ih,0x36=>$iw,0x38=>$ih,0x3a=>10,0x3c=>10,0x3e=>20,0x40=>15,0x44=>0x1000);
+  set16(\$v,$_,$f{$_}) for keys %f; substr($v,0x46,1)=pack('C',1); $chunks{$I{view}}=[$v,7]; }
+$chunks{$I{bar}}=[base(80,sibling=>[$I{dlg}|1,SAME_BLOCK],child=>[$I{ok},SAME_BLOCK],hints=>$I{bar_h}).pack('C',0x02),3];
+$chunks{$I{bar_h}}=[pack('vv',0x4042,4),2];
+$chunks{$I{ok}}=[base(68,sibling=>[$I{bar}|1,SAME_BLOCK],moniker=>$I{ok_m},accel=>0x0f1b,hints=>$I{ok_h},states=>0xc080).pack('vvv',0,0,0),3];
+$chunks{$I{ok_m}}=[moniker('OK',0xfe),2];
+$chunks{$I{ok_h}}=[pack('vv',0x4003,4),2];
+
+# ---- "Schriftdatei zum Oeffnen waehlen": the GeoWorks file selector ----
+# as the open dialog of the PDF-Betrachter (there from WORLD\VIEWER.GEO):
+# GenSummons (attributes 0x6A ... 0x40), hints 0x4200 / 0x402A / 0x4041;
+# GenGlyph title; GenFileSelector (99, 225 bytes, hint 0x401F) with the
+# search flags 0xD018 (folders, DOS files), mask *.FNT and the action
+# message 0x0C09 to the process; reply bar with "Oeffnen" (default, 0x0C09)
+# and "Abbruch" (0xFE = ESC)
+$chunks{$O{dlg}}=[base(84,sibling=>[$D{grp}|1,SAME_BLOCK],child=>[$O{glyph},SAME_BLOCK],hints=>$O{dlg_h}).pack('C12',0x6a,(0)x10,0x40),3];
+$chunks{$O{dlg_h}}=[pack('v6',0x4200,4,0x402a,4,0x4041,8).pack('v2',0x38,0x10),2];
+$chunks{$O{glyph}}=[base(81,sibling=>[$O{fs},SAME_BLOCK],moniker=>$O{glyph_m}).pack('v',0),3];
+$chunks{$O{glyph_m}}=[moniker("Schriftdatei zum \x85ffnen w\x8ahlen",0xff),2];
+{ my $f=base(99,sibling=>[$O{bar},SAME_BLOCK],hints=>$O{fs_h}); $f.="\0" x (225-length($f));
+  substr($f,0xb6,2)=pack('v',0xd018);
+  substr($f,0xc8,1)=pack('C',0x31);
+  substr($f,0xc9,6)=pack('vvv',0,0x1000,0x0c09);
+  substr($f,0xcf,6)="*.FNT\0";
+  $chunks{$O{fs}}=[$f,3]; }
+$chunks{$O{fs_h}}=[pack('vv',0x401f,4),2];
+$chunks{$O{bar}}=[base(80,sibling=>[$O{dlg}|1,SAME_BLOCK],child=>[$O{open},SAME_BLOCK],hints=>$O{bar_h}).pack('C',0x82),3];
+$chunks{$O{bar_h}}=[pack('vv',0x4042,4),2];
+$chunks{$O{open}}=[base(68,sibling=>[$O{cancel},SAME_BLOCK],moniker=>$O{open_m},hints=>$O{open_h}).pack('vvv',0,0x1000,0x0c09),7];
+$chunks{$O{open_m}}=[moniker("\x85ffnen",0),2];
+$chunks{$O{open_h}}=[pack('vv',0x4003,4),2];
+$chunks{$O{cancel}}=[base(68,sibling=>[$O{bar}|1,SAME_BLOCK],moniker=>$O{cancel_m},accel=>0x0f1b,states=>0xc080).pack('vvv',0,0,0),3];
+$chunks{$O{cancel_m}}=[moniker('Abbruch',0xfe),2];
 
 for my $c (0x24..$last) { next if $c%2; die sprintf("chunk %x missing\n",$c) unless $chunks{$c} || $c==0x3c || $c==0x3e; }
 $chunks{0x3c}=["\0",2]; $chunks{0x3e}=["\0",2];

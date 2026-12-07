@@ -1,4 +1,4 @@
-FONT-INSTALLER 1.5 - Schriften fuer GeoWorks 1 ansehen, pruefen, installieren
+FONT-INSTALLER 1.6 - Schriften fuer GeoWorks 1 ansehen, pruefen, installieren
 =============================================================================
 fuer GeoWorks Ensemble 1.2 (Kernel 1.28, deutsch). Vorbild: der "Font Viewer"
 (FONTVIEW.GEO) aus PC/GEOS 2 und FreeGEOS.
@@ -40,14 +40,22 @@ WAS DAS PROGRAMM MACHT
     zeichnet das Programm die Bitmap-Zeichen aus der Datei.
   - Datei > Drucken...: Probeblatt mit allen Angaben, Schriftprobe und
     Zeichentabelle 20h-FFh.
-  - Hilfe: echtes Hilfefenster, "Ueber den Font-Installer".
+  - Hilfe: echtes Hilfefenster; "Info ueber Font-Installer" mit Logo.
+    Beide schliessen auch mit Esc.
 
 BEDIENUNG
   Knoepfe oben: Oeffnen..., Installieren..., Loeschen..., Hilfe, Info
   Menue Datei:  Oeffnen..., Installieren..., Loeschen..., Drucken...
   Tasten:       O oeffnen, I installieren, L oder Entf loeschen
-  Liste:        Klick waehlt, Doppelklick/Eingabe oeffnet, [..]/Ruecktaste hoeher, Esc zurueck
-  Ohne Datei gestartet zeigt das Programm die Liste von GEOWORKS\FONT.
+  Oeffnen:      die Dateiauswahl von GeoWorks (*.FNT); Doppelklick oder
+                Oeffnen laedt die Schrift, Abbruch/Esc schliesst
+  Esc:          schliesst Dateiauswahl, Frage (= Nein), Hilfe und Info
+  Ohne Datei gestartet zeigt das Programm die Dateiauswahl in GEOWORKS\FONT.
+
+NEU IN 1.6
+  - Oeffnen mit der echten Datei-Auswahlbox von GeoWorks
+  - Fenster "Info ueber Font-Installer" mit Logo (wie die anderen Programme)
+  - Esc schliesst Hilfe, Info, Frage und Dateiauswahl
 
 BAUEN
   SDK=/pfad/zu/pcgeos-1-sdk-v2 ./build.sh      -> out/FNTINST.GEO

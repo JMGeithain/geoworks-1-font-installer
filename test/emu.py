@@ -56,7 +56,7 @@ heap = [0x4000]
 state = dict(cwd='\\', dirs=[], font=0x0202, size=10, style=0, tcol=(0,0,0), acol=(0,0,0), lcol=(0,0,0),
              win=(0, 0, 619, 459), tx=0, ty=0)
 files = {}; next_handle = [100]
-ops = []; ui = {'log': [], 'text': {}, 'open': None}; pc = {'log': []}
+ops = []; ui = {'log': [], 'text': {}, 'open': None, 'queue': []}; pc = {'log': []}
 FONTPATH = '\\GEOWORKS\\FONT'
 PAL = [(0,0,0),(0,0,170),(0,170,0),(0,170,170),(170,0,0),(170,0,170),(170,85,0),(170,170,170),
        (85,85,85),(85,85,255),(85,255,85),(85,255,255),(255,85,85),(255,85,255),(255,255,85),(255,255,255)]
@@ -147,7 +147,19 @@ def kernel(n):
             elif ax == 0x4197: ui['open'] = si
             elif ax == 0x419a: ui['open'] = None
             elif ax == 0x6005: pass
+            elif ax == 0x4203: ui['fs_path'] = (bp, cstr(cx, dx, 128))
+            elif ax == 0x419b: ui['open'] = None
+            elif ax == 0x421a: ui['fs_opened'] = cx
+            elif ax == 0x4200:                      # aktueller Eintrag der Dateiauswahl
+                nm, flags = ui.get('fs_sel', ('', 0x1000))
+                if cx: mu.mem_write(lin(cx, dx), (nm.encode() + b'\0' * 36)[:36])
+                w(UC_X86_REG_BP, flags)
+            elif ax == 0x4202:
+                d, pth = ui.get('fs_dir', (1, ''))
+                mu.mem_write(lin(cx, dx), (pth.encode() + b'\0' * 104)[:104]); w(UC_X86_REG_BP, d)
             else: raise Exception('UI %x' % ax)
+        elif bx == 0x4444:                          # eigene Warteschlange
+            ui['queue'].append((ax, cx, dx))
         else:                                       # PrintControl
             pc['log'].append(ax)
             if ax == 0x6016: w(UC_X86_REG_AX, PAPER[2]); w(UC_X86_REG_CX, PAPER[3]); w(UC_X86_REG_DX, PAPER[4]); w(UC_X86_REG_BP, PAPER[5])
@@ -155,6 +167,8 @@ def kernel(n):
             elif ax == 0x6009: pass
             elif ax == 0x25a: pc['ops'] = list(ops)
             else: pc['name'] = cstr(cx, dx)
+    elif n == 149: w(UC_X86_REG_BX, 0x4444)
+    elif n == 326: ops.append(('bitmap', s16(ax) + state['tx'], s16(bx) + state['ty']))
     elif n == 211: w(UC_X86_REG_DI, 0x5151)
     elif n in (212, 446, 447, 489): pass
     elif n == 310: state['tx'], state['ty'] = s16(dx), s16(bx)
@@ -176,7 +190,7 @@ def kernel(n):
 
 def hook(uc, address, size, user):
     if address < 0x1000:
-        if address in (212,310,316,330,336,346,355,359,362,366,440,446,447) and r(UC_X86_REG_DI) not in (0x5151, 0x4444):
+        if address in (212,326,310,316,330,336,346,355,359,362,366,440,446,447) and r(UC_X86_REG_DI) not in (0x5151, 0x4444):
             raise Exception('Grafikaufruf %d mit DI=%04x (keine GState)' % (address, r(UC_X86_REG_DI)))
         sp = r(UC_X86_REG_SP); ss = r(UC_X86_REG_SS)
         ip, cs = struct.unpack('<HH', bytes(mu.mem_read(lin(ss, sp), 4)))
@@ -223,7 +237,15 @@ def key(cl, ch=0): call(0x007b, cx=(ch << 8) | cl, dx=0)
 def click(x, y): call(0x00c3, cx=x, dx=y); call(0x00c3, cx=x, dx=y)
 def single(x, y): call(0x00c3, cx=x, dx=y)
 def yes(): call(0x0c07); expose()
-def no(): call(0x0c08); expose()
+def no(): ui['open'] = None; expose()            # Nein schließt nur (ESC)
+def choose(path, name, disk=1):
+    """Dateiauswahl: Doppelklick auf name im Ordner path"""
+    assert ui['open'] == 0xB8, 'Dateiauswahl nicht offen'
+    ui['fs_dir'] = (disk, path); ui['fs_sel'] = (name, 0x2000)
+    call(0x0c09, cx=0x1234, dx=0x5678, bp=0x2000)
+    for m, c, d in ui['queue']: call(m, cx=c, dx=d)
+    ui['queue'][:] = []
+    expose()
 def texts(): return [o[6].decode('mac_roman') for o in ops if o[0] == 'text']
 
 # Schriftbilder für das Nachmalen: aus den FNT-Dateien des Testordners
@@ -261,6 +283,8 @@ def picture(path, size=None):
             if c > a and e > b: d.rectangle([a, b, c - 1, e - 1], fill=col)
         elif o[0] == 'rect':
             _, a, b, c, e, col = o; d.rectangle([a, b, c, e], outline=col)
+        elif o[0] == 'bitmap':                      # JME-Logo: nur der Platz
+            _, a, b = o; d.rectangle([a, b, a + 71, b + 71], outline=(0, 0, 160)); d.text((a + 20, b + 30), 'Logo', fill=(0, 0, 160))
         else:
             _, x, y, fid, size_, col, t = o
             sizes = [s for (f, s) in FNTS if f == fid]

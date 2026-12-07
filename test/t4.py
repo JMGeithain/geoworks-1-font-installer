@@ -20,11 +20,9 @@ def wr(uc,acc,addr,size,val,ud):
     if not ok and len(bad)<20: bad.append((hex(addr),hex(uc.reg_read(UC_X86_REG_CS)),hex(uc.reg_read(UC_X86_REG_IP))))
 emu.mu.hook_add(UC_HOOK_MEM_WRITE, wr)
 emu.start(0)
-names=[emu.blks(6000+16*i,16) for i in range(emu.dg(0xD8))]
-for nm in names[1:]:
+for nm in [os.path.basename(f) for f in allf]:
     emu.call(0x0c00)
-    names=[emu.blks(6000+16*i,16) for i in range(emu.dg(0xD8))]
-    emu.click(30,44+16*names.index(nm)+4)
+    emu.choose('\\GEOWORKS\\FONT',nm)
     if bad: print(nm,bad); break
 print('ok' if not bad else 'FEHLER', 'maxSP?')
 mins=[0xffff]
@@ -32,6 +30,5 @@ def cod(uc,a,s,u):
     sp=uc.reg_read(UC_X86_REG_SP)
     if uc.reg_read(UC_X86_REG_SS)==emu.SSEG and sp<mins[0]: mins[0]=sp
 emu.mu.hook_add(UC_HOOK_CODE, cod)
-emu.call(0x0c00); names=[emu.blks(6000+16*i,16) for i in range(emu.dg(0xD8))]
-emu.click(30,44+16*names.index('AERO1202.FNT')+4); emu.expose()
+emu.call(0x0c00); emu.choose('\\GEOWORKS\\FONT','AERO1202.FNT')
 print('Stapel benutzt', 0xfff0-mins[0])

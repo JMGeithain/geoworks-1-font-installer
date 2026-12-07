@@ -21,9 +21,9 @@
 ;   FileOpen 52, FileCreate 53, FileClose 54, FileDelete 56, FileRead 58,
 ;   FileWrite 59, FilePos 60, FileEnum 65, FilePushDir 73, FilePopDir 74,
 ;   FileGetCurrentPath 75, FileSetStandardPath 76 (4 = FONT, wie NINFNT),
-;   GeodeGetResourceHandle 150, ObjMessage 169, GrCreateState 211,
+;   GeodeGetProcessHandle 149, GeodeGetResourceHandle 150, ObjMessage 169, GrCreateState 211,
 ;   GrDestroyState 212, GrApplyTranslation 310, GrDrawRect 316,
-;   GrDrawText 330, GrFillRect 336, GrSetLineColor 346, GrSetAreaColor 355,
+;   GrDrawBitmap 326, GrDrawText 330, GrFillRect 336, GrSetLineColor 346, GrSetAreaColor 355,
 ;   GrSetTextColor 359, GrSetTextStyle 362, GrSetFont 366,
 ;   GrGetWinBounds 440, GrBeginUpdate 446, GrEndUpdate 447,
 ;   ObjCallSuperNoLock 489.
@@ -51,7 +51,7 @@
 %define V_FH      0xBA
 %define V_OX      0xBC      ; Ursprung der Ansicht
 %define V_OY      0xBE
-%define V_MODE    0xC0      ; 0 Schrift, 1 Dateiliste, 2 leer (noch keine Datei)
+%define V_MODE    0xC0      ; 0 Schrift, 2 leer (noch keine Datei)
 %define V_SCR     0xC2      ; senkrecht gerollt
 %define V_CONTH   0xC4      ; Hšhe des Inhalts
 %define V_ASK     0xC6      ; offene Frage (Q_*)
@@ -61,11 +61,8 @@
 %define V_WTAB    0xCE
 %define V_ACCL    0xD0
 %define V_ACCH    0xD2
-%define V_LSEL    0xD4      ; Dateiliste
-%define V_LTOP    0xD6
-%define V_NROW    0xD8
+%define V_INFO    0xD4      ; 1 = Info-Fenster offen
 %define V_NENT    0xDA
-%define V_DISK    0xDC      ; Laufwerk der Liste
 %define V_TMP     0xDE
 %define V_TMP2    0xE0
 %define V_CY      0xE2      ; Schreibzeile
@@ -181,6 +178,7 @@
 %define Q_NONE    0
 %define Q_COPY    1
 %define Q_DELETE  2
+%define Q_OPEN    3         ; Dateiauswahl zeigen (Start ohne Schrift)
 
 ; Farben
 %define C_BG      232,238,246
@@ -219,13 +217,13 @@ G1_METHOD 0x0004, meta_attach
 G1_METHOD 0x0057, view_closed
 G1_METHOD 0x0049, view_exposed
 G1_METHOD 0x007b, kbd_char
-G1_METHOD 0x00c3, mouse_select
 G1_METHOD 0x0c00, menu_open
 G1_METHOD 0x0c01, menu_install
 G1_METHOD 0x0c02, menu_print
 G1_METHOD 0x0c03, menu_delete
+G1_METHOD 0x0c05, menu_info
 G1_METHOD 0x0c07, dlg_ok
-G1_METHOD 0x0c08, dlg_cancel
+G1_METHOD 0x0c09, fs_action
 G1_METHOD 0x0259, print_docname
 
 ; ======================================================================
@@ -252,12 +250,26 @@ meta_attach:
  retf
 
 view_closed:
+ cmp bp,[V_WIN]                   ; BP = das geschlossene Fenster
+ jne .other
  mov word [V_WIN],0
+ jmp .sup
+.other:
+ mov word [V_INFO],0              ; das Info-Fenster ging zu
+.sup:
  mov di,PROCESS_CLASS
  KCALL 489
  retf
 
 view_exposed:
+ cmp word [V_INFO],0              ; Info-Fenster offen und nicht die Hauptansicht?
+ je .main
+ cmp word [V_WIN],0
+ je .main
+ cmp cx,[V_WIN]
+ je .main
+ jmp info_exposed
+.main:
  mov [V_WIN],cx
  TRACE 'exposed'
  push cx
@@ -347,10 +359,11 @@ startup:
  TRACE 'fontdir'
  call set_print_range
  TRACE 'printrange'
+ mov word [V_INFO],0
  call open_launch                 ; per Doppelklick gestartet?
  or ax,ax
  jnz .r
- call list_fontdir                ; sonst: Liste von GEOWORKS\FONT
+ mov word [V_ASK],0x100+Q_OPEN    ; sonst: gleich die Dateiauswahl (in FONT)
 .r:
  ret
 .nomem:
@@ -519,7 +532,7 @@ open_launch:
  pop ds
  mov byte [es:di],0
  mov word [es:K_MSGC],1
- call list_fontdir
+ mov word [V_ASK],0x100+Q_OPEN
 .ok:
  mov ax,1
  ret
@@ -808,14 +821,16 @@ s_code: db ' (Fehler ',0
 
 %include "font.inc"
 %include "fileops.inc"
-%include "filelist.inc"
 %include "paint.inc"
 %include "glyph.inc"
 %include "input.inc"
 %include "dialog.inc"
+%include "opendlg.inc"
+%include "info.inc"
 %include "print.inc"
 
 %include "trace.inc"
 %include "berkwidth.inc"
+%include "logo.inc"
 
 G1_FINISH

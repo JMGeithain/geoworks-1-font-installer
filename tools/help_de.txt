@@ -12,10 +12,11 @@ T sie dort wieder.
 H SCHRIFT ÖFFNEN
 B Im GeoManager auf eine .FNT-Datei doppelklicken (dazu muss die
 C Verknüpfung in GEOS.INI eingetragen sein, siehe LIESMICH.TXT).
-B Oder Öffnen… (Knopf, Menü Datei, Taste O): Es erscheint eine Liste mit
-C Ordnern und Schriftdateien. Ein Klick wählt aus, Doppelklick oder Eingabe öffnet, [..] oder die
-C Rücktaste geht einen Ordner höher, Esc zurück zur Schrift.
-B Ohne Datei gestartet, zeigt das Programm gleich die Liste von
+B Oder Öffnen… (Knopf, Menü Datei, Taste O): Es erscheint die
+C Dateiauswahl von GeoWorks mit Laufwerken, Ordnern und Schriftdateien
+C (*.FNT). Doppelklick auf eine Datei oder Öffnen lädt sie; Doppelklick
+C auf einen Ordner geht hinein. Abbruch oder Esc schließt die Auswahl.
+B Ohne Datei gestartet, zeigt das Programm gleich die Dateiauswahl in
 C GEOWORKS\FONT, also alle installierten Schriften.
 
 H WAS ANGEZEIGT WIRD
@@ -76,5 +77,9 @@ C GeoWorks neu starten.
 
 H TASTEN
 B O Öffnen, I Installieren, L oder Entf Löschen.
-B In der Liste: Pfeile, Bild auf/ab, Pos1, Ende, Eingabe öffnet,
-C Rücktaste geht höher, Esc zurück.
+B Esc schließt die Dateiauswahl, die Frage (wie Nein), diese Hilfe und
+C das Fenster Info über Font-Installer.
+
+H INFO
+B Hilfe > Info über Font-Installer oder der Knopf Info zeigt Version,
+C Logo und Copyright. OK, Eingabe oder Esc schließt das Fenster.
