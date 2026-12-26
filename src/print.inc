@@ -27,6 +27,16 @@ s_docname: db 'Schriftprobe',0
 %endif
 
 ; Seitenbereich 1..1 für den Druckdialog
+; Probeblatt über den PrintControl: Seitenbereich eins bis eins,
+; pc_call schickt Nachrichten an den gemerkten PrintControl.
+; print_docname beantwortet die Frage nach dem Dokumentnamen mit
+; Schriftprobe plus Schriftname, begrenzt auf den Puffer.
+; menu_print holt Ränder und Papiergröße, rechnet die bedruckbare
+; Fläche, setzt den Ursprung auf die Ränder und zeichnet mit
+; denselben Routinen wie der Bildschirm (V_PRN, V_PW, V_GY als
+; Papiergrenzen). Ohne geladene Schrift endet der Auftrag leer.
+; Fertig wird dem PrintControl immer gemeldet, auch wenn das
+; Programm noch nicht bereit war, damit der Druckdialog nicht hängt.
 set_print_range:
  push si
  push di
@@ -152,6 +162,12 @@ menu_print:
  retf
 
 ; DI = GString, V_PW Breite, V_GY Höhe
+; Blattaufbau: Titel, Kopf mit allen Angaben, Schriftprobe und
+; unten die Zeichentabelle; für die Tabelle wird Platz freigehalten,
+; indem die Vorschau-Grenze vorher angehoben wird. char_table malt
+; alle Zeichen von 20h bis FFh in 14 Reihen zu 16, durch GeoWorks,
+; wenn es die Schrift kennt, sonst aus der Datei, sonst gar nicht.
+; Zellenbreite aus der Papierbreite, höchstens 32 Punkte.
 print_sheet:
  ; Kopf: "Schriftprobe" klein, dann alle Angaben
  TEXT_RGB C_SOFT

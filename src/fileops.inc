@@ -1,10 +1,21 @@
 ; SPDX-License-Identifier: Apache-2.0
 ; Font-Installer: GEOWORKS\FONT finden, vergleichen, kopieren, löschen.
 
+; Leseführung: get_fontdir findet GEOWORKS\FONT, where_is_it klärt
+; die Lage der geladenen Datei (darin, gleiche Datei dort, andere
+; Fassung, gleiche ID unter anderem Namen, Systemschrift).
+; choose_offer entscheidet nach dem Laden, was angeboten wird;
+; want_install/want_delete prüfen vor der Frage, do_copy/do_delete
+; führen aus. Alle Ordnerwechsel sind in PushDir/PopDir geklammert.
 s_fontname: db 'FONT',0
 
 ; K_FDIR/K_FDISK = GEOWORKS\FONT. Standardpfad 4 = FONT (so benutzt ihn
 ; NINFNT.GEO von GeoWorks 1.28); passt das nicht, GEOWORKS + "FONT".
+; FONT-Ordner finden: zuerst über den Standardpfad 4, wie es das
+; GeoWorks-eigene NINFNT tut, und prüfen, ob der Ordner wirklich
+; auf FONT endet. Passt das nicht, über den GeoWorks-Ordner plus
+; FONT. Gemerkt werden Laufwerk und kanonischer Pfad, damit der
+; Vergleich mit dem Ordner der Datei nicht an Schreibweisen hängt.
 get_fontdir:
  KCALL 73                         ; FilePushDir
  mov ax,4
@@ -77,6 +88,14 @@ fdir_is_font:
 ; Liegt die Datei in FONT? Sonst: gibt es dort denselben Namen (gleiche
 ; oder andere Fassung) oder dieselbe Font-ID unter anderem Namen?
 ; (Datei 1 ist offen; der Vergleich holt sich kurz einen 8-KB-Puffer)
+; Lage klären: Liegt die Datei selbst in FONT (Laufwerk und Pfad
+; gleich), ist sie installiert. Sonst wird in FONT nach demselben
+; Namen gesucht und byteweise verglichen (gleiche Datei oder andere
+; Fassung) und danach alle .FNT-Dateien nach derselben Font-ID
+; durchsucht. Systemschrift wird in jedem Fall geprüft, weil sie
+; auch außerhalb von FONT nicht zum Löschen angeboten werden darf.
+; Der Vergleichspuffer wird nur für den Vergleich geholt; fehlt der
+; Speicher, bleibt K_SAME unbekannt statt falsch gleich zu melden.
 where_is_it:
  mov es,[V_BSEG]
  mov word [es:K_INST],0
@@ -116,6 +135,10 @@ where_is_it:
 ; Systemschriften nicht löschen: Berkeley, Bison, URW Roman, URW Sans,
 ; URW Mono, LED und alle Druckerschriften (Hersteller F000h)
 sys_ids: dw 0x0202,0x0a00,0x1000,0x1200,0x1a00,0x0600,0
+; Systemschriften: bekannte IDs und alle Druckerschriften
+; (Hersteller F000h) werden nie gelöscht, weil GeoWorks sie zum
+; Laufen braucht. Die Liste steht hier fest; eine Schrift mit
+; einer dieser IDs gilt als Systemschrift, auch als Kopie.
 check_system:
  mov es,[V_BSEG]
  mov word [es:K_SYS],0
@@ -137,6 +160,12 @@ check_system:
  ret
 
 ; im aktuellen Ordner (FONT) K_NAME öffnen und mit Datei 1 vergleichen
+; Gleicher Name in FONT: erst die Größe vergleichen, dann beide
+; Dateien stückweise in den beiden Pufferhälften byteweise.
+; K_SAME steht auf andere Fassung, bis die Gleichheit bewiesen ist;
+; jeder Lesefehler oder Unterschied beendet den Vergleich so.
+; read_g liest ein Stück und meldet kurzes Lesen am Dateiende
+; nicht als Fehler, damit das letzte Stück zählt.
 compare_same:
  push ds
  mov ds,[V_BSEG]
@@ -227,6 +256,15 @@ read_g:
 
 ; alle *.FNT in FONT (aktueller Ordner): dieselbe Font-ID unter anderem
 ; Namen? -> Name nach K_IDF
+; Gleiche Font-ID unter anderem Namen suchen: FONT wird mit
+; FileEnum in Stücken von höchstens MAX_ENT Einträgen durchsucht
+; (K_SKIP zählt weiter), nur .FNT-Dateien, der eigene Name aus-
+; gelassen. Von jeder Datei werden nur die ersten zwölf Bytes
+; gelesen; Kennung und ID darin genügen für den Vergleich.
+; Erster Treffer gewinnt und steht in K_IDF für Frage und Anzeige.
+; enum_here baut den FileEnum-Block auf dem Stapel; is_fnt prüft
+; die Endung ohne Rücksicht auf Groß-/Kleinschreibung, name_ofs
+; die Lage des Namens im Eintrag (mit oder ohne führende Null).
 scan_ids:
  mov es,[V_BSEG]
  mov word [es:K_SKIP],0
@@ -408,6 +446,12 @@ name_ofs:
 ; ----------------------------------------------------------------------
 ; was anbieten? (nach dem Laden)
 ; ----------------------------------------------------------------------
+; Nach dem Laden anbieten: In FONT und keine Systemschrift heißt
+; Löschen fragen, Systemschrift heißt Hinweis, gleiche Datei schon
+; in FONT heißt installiert melden, sonst Kopieren fragen.
+; Die Frage wird vorgemerkt (V_ASK ab 100h) und erst nach dem
+; Zeichnen gestellt; want_install/want_delete sind dieselben
+; Prüfungen für Menü, Knopf und Taste und stellen sofort.
 choose_offer:
  mov es,[V_BSEG]
  cmp word [es:K_INST],1
@@ -480,6 +524,15 @@ m_isinst: db 'This file is already in GEOWORKS\FONT.',0
 m_isinst: db 'Diese Datei liegt schon in GEOWORKS\FONT.',0
 %endif
 
+; Kopieren: Quelle im eigenen Ordner öffnen, Ziel in FONT anlegen
+; oder kürzen und stückweise schreiben. Gezählt wird, wie viel
+; geschrieben wurde; am Ende muss es die Dateigröße sein, sonst
+; gilt die Kopie als unvollständig und wird so gemeldet. Jeder
+; Fehler schließt die offenen Dateien, stellt den Ordner wieder
+; her und meldet mit Fehlercode, statt eine halbe Kopie als Erfolg
+; zu zeigen. Nach Erfolg wird die Datei neu geladen, damit Anzeige
+; und Lage stimmen; K_COPIED merkt, dass GeoWorks sie erst nach
+; einem Neustart kennt, und die Meldung sagt das auch.
 do_copy:
  mov es,[V_BSEG]
  cmp word [es:K_HAVE],0
@@ -677,6 +730,14 @@ m_esrc:   db 'Die Schriftdatei lie',0xa7,' sich nicht mehr ',0x9a,'ffnen',0
 ; ----------------------------------------------------------------------
 ; Löschen aus FONT
 ; ----------------------------------------------------------------------
+; Löschen: Geprüft wird, ob überhaupt eine Schrift da ist, ob sie
+; schon gelöscht wurde, ob sie oder eine gleiche Kopie in FONT
+; liegt und ob sie eine Systemschrift ist. Erst dann kommt die
+; Frage. do_delete löscht in FONT mit FileDelete und merkt sich
+; K_GONE; war es die Kopie einer Datei von anderswo, gilt sie als
+; nicht mehr installiert und die Vorschau wechselt zurück auf das
+; eigene Zeichnen. Fehler werden mit Code gemeldet, etwa wenn
+; GeoWorks die Schrift gerade benutzt.
 want_delete:
  mov es,[V_BSEG]
  cmp word [es:K_HAVE],0
@@ -772,6 +833,10 @@ m_edel:    db 'L',0x9a,'schen ging nicht - vielleicht benutzt GeoWorks die Schri
 %endif
 
 ; Puffer 2 * CHUNK zum Kopieren und Vergleichen -> V_CSEG, CF = kein Speicher
+; Kopier-/Vergleichspuffer: zwei Stücke zu CHUNK, gesperrt geholt
+; und nach Gebrauch freigegeben, damit er nicht dauerhaft Speicher
+; belegt. free_cbuf ist auch ohne Puffer gefahrlos aufrufbar,
+; was die Fehlerausgänge von do_copy einfach macht.
 alloc_cbuf:
  mov ax,2*CHUNK
  mov cx,0x4000                    ; gesperrt

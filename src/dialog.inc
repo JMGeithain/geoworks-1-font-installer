@@ -14,6 +14,17 @@
 %define D_PROMPT   0x96     ; Frage (GenTextDisplay, Klasse 85)
 
 ; AX Nachricht, SI Chunk im Oberflächenblock, CX/DX/BP Werte
+; Fragefenster: ui_call schickt eine Nachricht an ein Objekt im
+; Oberflächenblock und wartet auf die Antwort. open_ask baut den
+; Fragetext aus den Stücken zusammen, passend zur Lage: Kopieren,
+; Ersetzen einer anderen Fassung, Warnung bei belegter Font-ID,
+; Löschen der Datei oder der gleichen Kopie, immer mit dem Hinweis
+; auf Neustart oder dass Löschen nicht rückgängig geht. Q_OPEN ist
+; keine Frage, sondern öffnet gleich die Dateiauswahl.
+; put_face setzt den Schriftnamen in Anführungszeichen je Sprache.
+; dlg_ok führt bei Ja die gemerkte Frage aus und zeichnet neu;
+; Nein und ESC schließen nur, weil der Dialog das selbst tut und
+; V_ASK dann beim nächsten Öffnen neu gesetzt wird.
 ui_call:
  push bx
  push di

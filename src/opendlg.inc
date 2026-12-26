@@ -25,6 +25,17 @@
 %define OD_OPEN   0xC8      ; Knopf "Öffnen"
 
 ; BX = Oberflächenblock
+; Echte Dateiauswahl von GeoWorks: od_obj holt den Oberflächen-
+; block, od_fscall schickt Nachrichten an die Auswahl und bekommt
+; Werte zurück. open_dialog beginnt im Ordner der gezeigten Schrift
+; oder in FONT. fs_action unterscheidet drei Absender: den Öffnen-
+; Knopf (aktuellen Eintrag erfragen und öffnen lassen), die Auswahl
+; selbst (Ordner und Laufwerk werden betreten, eine Datei wird mit
+; Pfad und Name übernommen) und die eigene Warteschlange-Nachricht,
+; mit der erst nach dem Schließen des Dialogs geladen wird, weil
+; die Auswahl sonst noch auf diesen Handler warten könnte.
+; Name und Pfad werden begrenzt kopiert und abgeschlossen, damit
+; lange Einträge K_NAME und K_LPATH nicht sprengen.
 od_obj:
  push ax
  mov bx,UI_RES

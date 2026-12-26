@@ -27,6 +27,23 @@
 ;   GrSetTextColor 359, GrSetTextStyle 362, GrSetFont 366,
 ;   GrGetWinBounds 440, GrBeginUpdate 446, GrEndUpdate 447,
 ;   ObjCallSuperNoLock 489.
+; Leseführung durch das Programm (nur src/ ist die Quelle; app/ und
+; app-en/ erzeugt tools/mkroman.py daraus im GEOS-Zeichensatz und
+; werden nicht von Hand geändert):
+;   1. Diese Datei: Konstanten, Arbeitsblock-Aufbau, Lebenslauf,
+;      Start mit Dokument und kleine Text-/Zahlenhilfen.
+;   2. font.inc: .FNT-Datei lesen, Kopf prüfen, Zeichen- und
+;      Euro-Prüfung, Vorschau-Block aus der Datei.
+;   3. fileops.inc: GEOWORKS\FONT finden, Lage der Datei klären,
+;      kopieren und löschen samt Fragen und Meldungen.
+;   4. paint.inc/glyph.inc: Seite zeichnen, Angaben, Zeichenprüfung
+;      und Schriftprobe (GeoWorks selbst oder aus der Datei).
+;   5. input/dialog/opendlg/info/print: Tasten und Menüs, Frage-
+;      fenster, echte Dateiauswahl, Info-Fenster, Probeblatt.
+; Der Zustand steht fast ganz im Arbeitsblock (Segment V_BSEG,
+; Felder K_*); die DGROUP-Werte V_* sind Fenster-, Zeichen- und
+; Zwischengrößen. ES zeigt in den meisten Routinen auf den
+; Arbeitsblock und wird frisch gesetzt, weil Aufrufe es ändern.
 %include "ensemble12.inc"
 ; %define TRACE_ON   ; Testfassung mit GEOWORKS\FITRACE.TXT
 %ifdef TRACE_ON
@@ -40,6 +57,17 @@
 %endif
 %define PROCESS_CLASS 0x40
 
+; DGROUP-Variablen: feste Plätze oberhalb der Methodentabelle.
+; V_BSEG/V_BHAN ist der gesperrte Arbeitsblock für die ganze
+; Laufzeit, V_GSEG/V_GHAN der Vorschau-Block genau einer Bitmap-
+; Größe (wird je Schrift neu geholt und freigegeben), V_CSEG der
+; Kopier-/Vergleichspuffer nur während dieser Vorgänge. V_WIN ist
+; das Hauptfenster, V_INFO unterscheidet davon das Info-Fenster.
+; V_ASK trägt die offene Frage; Werte ab 100h bedeuten: Frage nach
+; dem ersten Zeichnen stellen, weil das Fenster dann erst steht.
+; V_LOADED/V_PSZ entscheiden, wer die Vorschau zeichnet: GeoWorks
+; selbst, wenn es die Schrift schon kennt, sonst das Programm aus
+; der Datei. Die übrigen V_* sind Schreibzeile, Grenzen und Suche.
 ; ---- DGROUP-Variablen 0xAC..0xFF (die Methodentabelle endet darunter) ----
 %define V_BSEG    0xAC      ; Arbeitsblock (bleibt gesperrt)
 %define V_BHAN    0xAE
@@ -81,6 +109,17 @@
 %define V_BPT     0xFC      ; Suche: beste Punktgröße
 %define V_SMP     0xFE      ; Größe der Probezeile
 
+; Arbeitsblock-Aufbau (K_*): erst Pfade und Namen (die Datei,
+; GEOWORKS\FONT, Dateiliste, Laden), dann die ausgewerteten Kopf-
+; Angaben und die Lage-Ergebnisse K_INST/K_SAME/K_IDF/K_SYS, die
+; fileops.inc füllt und Anzeige, Fragen und Löschen auswerten.
+; K_SZ hält bis zu 16 Bitmap-Einträge, K_OUT den gewählten Umriss.
+; Danach Meldungs-, Frage- und Zeilenpuffer, Dateikopf, Zeichen-
+; tabelle, Umrisspunkte, Dateilisten-Puffer und Druckwerte.
+; K_CHK/K_ABC sind die Zeichenprüfung: je Zeichen 0 fehlt,
+; 1 teilweise, 2 vorhanden. K_SIZE ist die Blockgröße insgesamt.
+; Die Feldgrößen sind Obergrenzen; wer sie ändert, muss alle
+; folgenden Offsets mitziehen, weil sie fest verdrahtet sind.
 ; ---- Arbeitsblock ----
 %define K_NAME    0         ; DOS-Dateiname der Schrift (13)
 %define K_CDISK   14        ; Laufwerk und Ordner der Datei (kanonisch)
@@ -157,6 +196,18 @@
 %define N_CHK     70
 %define K_SIZE    11984
 
+; Startblock: Nur der Dokumentteil des AppLaunchBlock wird kopiert
+; (ALB_FROM/ALB_LEN), weil der Block selbst dem System gehört und
+; nach dem Start nicht mehr gültig sein muss. S_* sind die Lagen
+; von Laufwerk, Pfad, Name und Handle in dieser Kopie.
+; PRE_MAX begrenzt den Vorschau-Block, CHUNK die Kopierstücke
+; (der Puffer hält zwei Stücke für den Vergleich). PAD, LIST_Y und
+; ROW_H sind Layoutmaße der Seite; ihre genauen Werte sind von
+; Hand gewählt und im Code nicht weiter belegt. FONT_ID ist
+; Berkeley für alle Beschriftungen; F_SANS wird nirgends benutzt,
+; wofür es vorgesehen war, ist im Code nicht belegt.
+; Q_* sind die Fragen an den Benutzer; C_* die RGB-Farben der
+; Seite, die AREA_RGB/TEXT_RGB/LINE_RGB an die Kernelaufrufe geben.
 ; Kopie der Bytes 9Fh..17Eh des AppLaunchBlock (wie GeoManager 1.2 ihn baut)
 %define ALB_FROM  0x9f
 %define ALB_LEN   0xe0
@@ -211,6 +262,11 @@
  call line_rgb
 %endmacro
 
+; Methoden-Tabelle des Prozesses: Lebenslauf, Ansicht, Tasten,
+; Menüpunkte Öffnen/Installieren/Drucken/Löschen/Info, Ja-Knopf
+; des Fragefensters, Dateiauswahl und Druckname. Die Nummern
+; 0C00h ff. müssen zu den Objekten passen, die tools/postbuild.pl
+; im Oberflächenblock anlegt; sie sind hier nicht frei wählbar.
 G1_METHOD 0x0a01, app_open
 G1_METHOD 0x0a03, app_close
 G1_METHOD 0x0004, meta_attach
@@ -229,6 +285,11 @@ G1_METHOD 0x0259, print_docname
 ; ======================================================================
 ; Lebenslauf
 ; ======================================================================
+; Lebenslauf: app_open merkt zuerst den Startblock (Dokument),
+; bevor die Oberklasse läuft. app_close gibt über shutdown alle
+; eigenen Blöcke frei. view_closed unterscheidet Haupt- und Info-
+; Fenster an der Fensterkennung in BP, damit das Schließen des
+; Info-Fensters nicht die Hauptansicht für geschlossen erklärt.
 app_open:
  push es
  pop ds
@@ -261,6 +322,15 @@ view_closed:
  KCALL 489
  retf
 
+; view_exposed: Ist das Info-Fenster offen und kommt die Nachricht
+; für ein anderes Fenster, zeichnet info_exposed; sonst ist es die
+; Hauptansicht. Beim ersten Mal läuft startup, danach wird mit
+; eigenem GState gezeichnet. Eine vorgemerkte Frage (V_ASK ab 100h)
+; wird erst nach dem Zeichnen gestellt, damit sie über der fertigen
+; Seite steht und nicht vor dem ersten Bild erscheint.
+; repaint zeichnet ohne Update-Klammer neu und tut nichts, wenn
+; kein Hauptfenster offen ist; get_bounds stellt den Ursprung auf
+; die sichtbare Ecke und merkt Fenstergröße und Ursprung.
 view_exposed:
  cmp word [V_INFO],0              ; Info-Fenster offen und nicht die Hauptansicht?
  je .main
@@ -340,6 +410,13 @@ get_bounds:
  mov [V_FH],dx
  ret
 
+; startup: Arbeitsblock holen (genullt und gesperrt), FONT-Ordner
+; finden, Druckbereich setzen und dann entweder das mitgegebene
+; Dokument laden oder die Dateiauswahl als erste Frage vormerken.
+; Ohne Speicher bleibt V_BSEG null; paint und ready prüfen das,
+; statt mit einem ungültigen Block weiterzuarbeiten.
+; shutdown gibt Vorschau-, Arbeits- und Startblock frei und setzt
+; die Merker zurück, damit ein zweiter Start sauber beginnt.
 startup:
  mov word [V_INIT],1
 %ifdef TRACE_ON
@@ -399,6 +476,11 @@ shutdown:
 ; Kopie der Bytes 9Fh..17Eh des AppLaunchBlock (wie GeoManager 1.2 ihn baut)
 
 ; DX = AppLaunchBlock: den Dokumentteil merken
+; Startblock sichern: Nur ein gültiger, paragraphenbündiger Block
+; wird gesperrt, sein Dokumentteil in einen eigenen Block kopiert
+; und das Original wieder entsperrt. Das Handle der Kopie steht in
+; S_HAN, damit shutdown sie freigeben kann. Register und Segmente
+; bleiben erhalten, weil app_open danach die Oberklasse aufruft.
 grab_alb:
  push ax
  push bx
@@ -447,6 +529,14 @@ grab_alb:
  ret
 
 ; -> AX = 1 wenn ein Dokument mitkam (geladen oder Fehler gemeldet)
+; Dokument öffnen: Der GeoManager liefert Name, Ordner und Laufwerk
+; nicht immer in derselben Form. Darum werden der Reihe nach
+; versucht: ganzer Pfad im Namen (split_launch), Ordner mit
+; führendem Schrägstrich, Ordner wie geliefert und nur der Name im
+; aktuellen Ordner. Erster Erfolg gewinnt. Scheitert alles, zeigt
+; die Meldung den gelieferten Pfad und die Dateiauswahl geht auf,
+; statt still eine leere Seite zu zeigen. Rückgabe AX sagt startup,
+; ob ein Dokument da war; ohne Dokument geht die Auswahl gleich auf.
 open_launch:
  mov ax,[V_ALB]
  or ax,ax
@@ -626,6 +716,15 @@ s_lfail: db 'Die Datei lie',0xa7,' sich nicht ',0x9a,'ffnen: ',0
 ; kleine Hilfen
 ; ======================================================================
 ; CS:SI -> ES:DI (ohne Ende)
+; Kleine Hilfen: Zeichenketten aus Code-, Daten- oder Arbeitsblock
+; an ES:DI anhängen (ohne Abschlussnull, die setzt der Aufrufer),
+; Zahlen dezimal, 32-Bit mit Tausendertrennern je nach Sprache und
+; Hexadezimal vierstellig ausgeben. streq_es vergleicht Pfade und
+; Namen ohne Rücksicht auf Groß-/Kleinschreibung, wie DOS es tut.
+; set_msg/add_msg/add_code bauen die Meldungszeile mit Farbe
+; (grün gut, rot Fehler, blau Hinweis) und Fehlercode in Klammern.
+; Diese Hilfen kennen keine Puffergrenzen; die Aufrufer halten die
+; Texte kurz genug oder begrenzen selbst (cat_es_lim in paint.inc).
 copy_cs:
  mov al,[cs:si]
  or al,al
@@ -831,6 +930,10 @@ s_code: db ' (error ',0
 s_code: db ' (Fehler ',0
 %endif
 
+; Die Include-Dateien in der Reihenfolge des Ablaufs: erst Schrift
+; lesen und prüfen, dann Dateioperationen, Zeichnen und Probe,
+; Eingaben, Frage, Dateiauswahl, Info und Druck. Danach Spur-
+; hilfe (nur Testfassung), Berkeley-Breiten und Logo (erzeugt).
 %include "font.inc"
 %include "fileops.inc"
 %include "paint.inc"

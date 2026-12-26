@@ -51,6 +51,13 @@ s_box:     db 'Platz DBh',0
 %endif
 
 ; ab V_CY bis V_GY, Breite V_PW (DI = GState)
+; Schriftprobe: Rechts steht der Kasten für das große Zeichen DBh,
+; die Zeilen enden davor. Kennt GeoWorks die Schrift, zeichnet es
+; selbst (pre_geos); sonst zeichnet das Programm die Bitmap-Zeichen
+; aus der Datei (pre_file). Gibt es weder das eine noch das andere
+; (nur Umriss, nicht installiert), steht ein Hinweis statt einer
+; leeren Fläche. Die Texte oben sind die Probezeilen je Größe;
+; kürzere Sätze für große Grade, damit sie in die Breite passen.
 draw_preview:
  TRACE 'draw_preview'
  ; Kasten rechts für das große Zeichen DBh
@@ -89,6 +96,12 @@ draw_preview:
  jmp pre_file
 
 ; ---- GeoWorks zeichnet ----
+; GeoWorks zeichnet: Umriss in festen Größen, Bitmap in ihren
+; eigenen Größen aufsteigend; jede Zeile nur, wenn sie noch über
+; die untere Grenze passt (sample_line meldet CF). Danach Alphabet
+; in 18 Punkt oder nächster Bitmap-Größe und das große Zeichen DBh
+; im Kasten, beim Umriss in 48 Punkt, sonst in der größten Größe.
+; alpha_size und max_size wählen diese Größen aus den Einträgen.
 pre_geos:
  mov es,[V_BSEG]
  cmp word [es:K_NOUT],0
@@ -183,6 +196,10 @@ pre_geos:
  ret
 
 ; eine Probezeile in Größe AX (GeoWorks zeichnet) -> CF = kein Platz mehr
+; Eine Probezeile mit Größenangabe links: Zeilenhöhe aus dem Grad
+; plus Luft; passt sie nicht mehr in die Vorschau, endet die Probe
+; hier statt abgeschnitten weiterzulaufen. Der Probesatz wird mit
+; wachsendem Grad kürzer gewählt.
 sample_line:
  TRACE 'sample_line'
  mov [V_SMP],ax
@@ -320,6 +337,8 @@ max_size:
  ret
 
 ; Kasten für das große Zeichen: oben bei V_TMP2 (Feldanfang)
+; Kasten für das große Zeichen: nur bei genug Breite, sonst gar
+; nicht, damit schmale Fenster die Probezeilen behalten.
 box_frame:
  mov ax,[V_BEST]
  cmp ax,PAD+200
@@ -356,6 +375,13 @@ box_frame:
  jmp text_cs
 
 ; ---- das Programm zeichnet aus der Datei ----
+; Aus der Datei zeichnen: Hinweis, welche Bitmap-Größe benutzt wird
+; und dass GeoWorks alle Größen erst nach Installieren und Neustart
+; zeigt. Dann Probezeilen einfach und, wenn Platz ist, doppelt so
+; groß, und das große Zeichen DBh im Kasten mit Vergrößerung aus
+; der Zeichenhöhe, begrenzt auf eins bis acht. own_lh rechnet die
+; Zeilenhöhe aus der FontBuf-Höhe, own_line zeichnet nur Zeilen,
+; die noch in die Vorschau passen.
 pre_file:
  TRACE 'pre_file'
  TEXT_RGB C_SOFT
@@ -472,6 +498,15 @@ own_line:
 
 ; CS:SI mit den Bitmap-Zeichen aus V_GSEG an AX,BX (oben), Vergrößerung
 ; V_GZ, nicht über V_GXR hinaus. Füllfarbe vorher setzen.
+; Zeile aus der Datei zeichnen: Jedes Zeichen wird aus dem Vorschau-
+; Block geholt (render_char) und als Rechtecke gemalt (draw_bits).
+; Fehlende Zeichen rücken um die mittlere Breite weiter, damit die
+; Zeile nicht zusammenfällt. Alle Lagen werden gegen die Blockgröße
+; geprüft, bevor gelesen wird; eine kaputte Zeichentabelle malt
+; dann nichts statt fremden Speicher. x- und y-Versatz des Zeichens
+; werden mitgerechnet, die Vergrößerung V_GZ vervielfacht Punkte
+; zu Rechtecken. draw_bits fasst gesetzte Punkte einer Zeile zu
+; Läufen zusammen, damit es wenige GrFillRect-Aufrufe gibt.
 render_str:
  mov [V_GX],ax
  mov [V_CONTH],bx                 ; Oberkante dieser Zeile

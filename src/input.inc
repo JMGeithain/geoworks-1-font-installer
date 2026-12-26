@@ -2,6 +2,13 @@
 ; Font-Installer: Tasten, Menüs und Knöpfe.
 
 ; neu zeichnen und eine anstehende Frage stellen
+; Eingaben: Menüs, Knöpfe und Tasten ändern nur den Zustand und
+; lassen danach neu zeichnen. after_action stellt zusätzlich eine
+; vorgemerkte Frage, sobald die Seite steht. ready schützt alle
+; Eingaben, solange Start oder Arbeitsblock fehlen.
+; Tasten: O öffnen, I installieren, L löschen (englisch D), Entf
+; löscht, ESC schließt das Info-Fenster. Loslassen und Umschalt-
+; taste zählen nicht; alles andere geht an die Oberklasse weiter.
 after_action:
  TRACE 'after_action'
  call repaint

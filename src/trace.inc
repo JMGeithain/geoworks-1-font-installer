@@ -8,6 +8,12 @@ tr_name: db 'FITRACE.TXT',0
 tr_hex:  db '0123456789ABCDEF'
 tr_buf:  times 80 db 0
 
+; Spurhilfe nur für die Testfassung (TRACE_ON): trace_reset leert
+; die Spurdatei, trace_cs hängt je TRACE-Punkt eine Zeile mit Text
+; und Registern an und schließt die Datei jedes Mal, damit die Spur
+; einen Absturz übersteht. Der Text steht hinter dem Aufruf im Code;
+; die Rücksprungadresse wird hinter ihn gestellt. In der normalen
+; Fassung ist TRACE leer und diese Datei enthält keinen Code.
 trace_reset:
  push ax
  push bx

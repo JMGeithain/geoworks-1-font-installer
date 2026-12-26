@@ -25,6 +25,16 @@
 ; Das Euro-Zeichen liegt auf Platz DBh, wo früher „(alt: Waehrungszeichen)“ stand. Erkennung:
 ; „(alt: Waehrungszeichen)“ ist links/rechts spiegelgleich, „€“ nicht (Bogen links, offen rechts).
 
+; Leseführung: load_font ist der Ablauf (öffnen, Kopf auswerten,
+; Zeichen und Euro prüfen, Lage klären, Vorschau holen). Darunter
+; stehen die Einzelprüfungen: parse_header für den Dateikopf,
+; bmp_has/out_has für einzelne Zeichen, check_chars für die ganze
+; Zeichenliste, check_euro mit Spiegelprobe für Platz DBh und
+; load_preview für den Bitmap-Block der Vorschau.
+; chk_chars ist die Prüfliste in fester Reihenfolge: erst die acht
+; Sonderzeichen, dann Groß-, Kleinbuchstaben und Ziffern. K_CHK
+; hat dieselbe Reihenfolge; Anzeige und Euro-Prüfung (Platz 7)
+; verlassen sich darauf.
 chk_chars: db 0x80,0x85,0x86,0x8a,0x9a,0x9f,0xa7,0xdb   ; Ä Ö Ü ä ö ü ß €
            db 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
            db 'abcdefghijklmnopqrstuvwxyz'
@@ -32,6 +42,18 @@ chk_chars: db 0x80,0x85,0x86,0x8a,0x9a,0x9f,0xa7,0xdb   ; Ä Ö Ü ä ö ü ß �
 
 ; K_NAME in K_LPATH (leer = aktueller Ordner), Laufwerk K_LDISK
 ; -> CF = nicht geladen (Meldung gesetzt)
+; Schrift laden: Ordnerwechsel ist in FilePushDir/FilePopDir
+; geklammert, damit der aktuelle Ordner des Programms danach
+; wieder gilt, auch bei Fehlern. Nach dem Öffnen werden alle alten
+; Angaben gelöscht, der Ordner kanonisch gemerkt (für den Vergleich
+; mit GEOWORKS\FONT), Größe und Kopf gelesen und geprüft. Erst
+; wenn Kopf, Zeichen, Euro, Lage und Vorschau stehen, gilt die
+; Schrift als geladen (K_HAVE) und choose_offer entscheidet, was
+; angeboten wird. Fehler setzen eine Meldung und CF; die bisherige
+; Anzeige wird dann nicht als neue Schrift ausgegeben.
+; Die Datei bleibt während aller Prüfungen offen (V_FH1), weil
+; Zeichentabellen und Vorschau an verschiedenen Stellen gelesen
+; werden; geschlossen wird sie in jedem Ausgang genau einmal.
 load_font:
  TRACE 'load_font'
  KCALL 73                         ; FilePushDir
@@ -158,6 +180,10 @@ s_nofnt: db 'Keine GeoWorks-Schriftdatei (Kennung BSWF fehlt): ',0
 %endif
 
 ; V_LOADED: GeoWorks kennt genau diese Schrift (Vorschau mit GrSetFont)
+; Kennt GeoWorks die Schrift schon? Nur wenn sie in FONT liegt
+; oder dort dieselbe Datei liegt und nicht erst in dieser Sitzung
+; kopiert wurde. Eine frisch kopierte Schrift kennt GeoWorks erst
+; nach einem Neustart; die Vorschau zeichnet dann das Programm.
 set_loaded:
  mov es,[V_BSEG]
  mov word [V_LOADED],0
@@ -174,6 +200,10 @@ set_loaded:
 
 ; BX = Handle, DX:AX = Lage, SI = Puffer im Arbeitsblock, CX = Bytes
 ; -> CX = gelesen, CF = nichts gelesen
+; An einer Dateistelle lesen: FilePos und FileRead in einem Schritt,
+; Ziel ist immer der Arbeitsblock. Kurz gelesen ist kein Fehler,
+; solange etwas kam; die Aufrufer prüfen die Länge gegen das, was
+; sie mindestens brauchen. Nichts gelesen meldet CF.
 read_at:
  mov [V_TMP],cx
  mov [V_TMP2],bx
@@ -207,6 +237,15 @@ read_at:
  ret
 
 ; Kopf in K_HDR (CX Bytes gelesen) prüfen und auswerten -> CF = kaputt
+; Kopf prüfen und auswerten: Kennung BSWF, Font-ID, Hersteller,
+; Familie und Name übernehmen, dann Bitmap- und Umriss-Tabelle.
+; Jede Tabelle wird gegen die gelesene Kopflänge und ihre Eintrags-
+; größe (10 bzw. 26 Bytes) geprüft, damit eine kaputte Datei keine
+; Werte außerhalb des Puffers liefert. Mehr als 16 Bitmap-Größen
+; werden abgeschnitten (K_SZ fasst nicht mehr). Beim Umriss wird
+; der Eintrag mit Stil 0 gewählt, sonst der erste; nur dieser eine
+; Umriss wird weiter geprüft und gezeigt. CF heißt: keine gültige
+; Schriftdatei, load_font meldet das mit dem Dateinamen.
 parse_header:
  mov es,[V_BSEG]
  cmp cx,0x29
@@ -335,6 +374,10 @@ parse_header:
  ret
 
 ; Bitmap-Eintrag BX (Index) mit Stil 0? -> ZF
+; Stil 0 ist die normale Schriftlage; fette und kursive Einträge
+; zählen für Prüfung und Vorschau nicht mit, wenn es normale gibt.
+; read_fontbuf holt Kopf und Zeichentabelle einer Bitmap-Größe,
+; begrenzt auf das, was K_TAB fasst (Kopf plus 224 Einträge).
 size_plain:
  push bx
  mov ax,10
@@ -367,6 +410,13 @@ read_fontbuf:
 
 ; AL = Zeichen, K_TAB = FontBuf, CX = Bytes davon -> CF = fehlt,
 ; sonst SI = Lage der Zeichendaten im Block
+; Zeichen in einer Bitmap-Größe vorhanden? Bereich aus dem FontBuf-
+; Kopf, Eintrag in der Zeichentabelle, Flag 08h heißt keine Daten
+; und eine Datenlage vor der Tabelle ist ungültig. SI gibt die Lage
+; der Zeichendaten zurück, die Euro-Prüfung und Zeichnen brauchen.
+; out_has ist dasselbe für den Umriss-Kopf mit seinen drei Bytes
+; je Zeichen; out_nonempty prüft zusätzlich den Rahmen des Zeichens,
+; weil manche Schriften alle Zeichen melden, viele aber leer sind.
 bmp_has:
  mov es,[V_BSEG]
  cmp cx,0x47
@@ -514,6 +564,13 @@ out_nonempty:
 ; K_CHK: für jedes der N_CHK Zeichen (Ä..€, A-Z, a-z, 0-9) 2 = in allen Quellen, 1 = in manchen,
 ; 0 = fehlt. Quellen: Bitmap-Größen mit Stil 0 (gibt es keine: alle) und
 ; der Umriss.
+; Zeichenprüfung über alle Quellen: Jede Bitmap-Größe mit Stil 0
+; (gibt es keine, alle) und der Umriss zählen mit. Für jedes der
+; 70 Zeichen wird gezählt, in wie vielen Quellen es wirklich da ist;
+; daraus wird 2 überall, 1 teilweise oder 0 fehlt. So zeigt die
+; Anzeige auch, wenn ein Umlaut nur in manchen Größen vorhanden ist.
+; Leere Umriss-Zeichen zählen als fehlend (out_nonempty). Die Zähler
+; stehen vorübergehend in K_TXT, das Ergebnis in K_CHK/K_ABC.
 check_chars:
  mov es,[V_BSEG]
  mov di,K_TXT                     ; N_CHK Zähler
@@ -617,6 +674,13 @@ check_chars:
 
 ; K_EURO aus der Form des Zeichens DBh: zuerst der Umriss (Stil 0),
 ; sonst die größte Bitmap-Größe mit Stil 0, die das Zeichen hat.
+; Euro-Erkennung: Fehlt Platz DBh ganz, ist das Ergebnis 0. Ist er
+; da, gilt erst einmal 3 (Form unklar), bis eine Spiegelprobe
+; entscheidet: Das alte Währungszeichen ist links/rechts gleich,
+; das Euro-Zeichen nicht. Geprüft wird zuerst der Umriss, sonst die
+; größte Bitmap-Größe mit Stil 0, die das Zeichen hat; K_ESZ merkt,
+; woher das Ergebnis stammt (0 heißt Umriss). Bleibt die Form
+; unklar, sagt die Anzeige ehrlich prüfen statt Euro ja zu raten.
 check_euro:
  mov es,[V_BSEG]
  mov word [es:K_EURO],0
@@ -635,6 +699,14 @@ check_euro:
  ret
 
 ; ---- Bitmap: Spiegelprobe ----
+; Spiegelprobe an der Bitmap: Zeichendaten der größten passenden
+; Größe lesen, Breite und Zeilen aus dem Zeichenkopf, dann jeden
+; Punkt mit seinem Spiegelpunkt vergleichen. Ist mehr als ein
+; Viertel der gesetzten Punkte ungleich zum Spiegel, ist es ein
+; Euro-Zeichen (2), sonst das alte Zeichen (1). Die Schwelle ist
+; ein Erfahrungswert aus den geprüften Schriften; ihre genaue
+; Herkunft ist im Code nicht weiter belegt. bit_at liest ein Bit
+; aus einer Zeile, von links gezählt.
 euro_bitmap:
  mov es,[V_BSEG]
  ; größte Größe mit Stil 0 und Zeichen DBh
@@ -784,6 +856,15 @@ bit_at:
  ret
 
 ; ---- Umriss: Punkte sammeln, Spiegelprobe ----
+; Spiegelprobe am Umriss: Zeichenbeschreibung aus Teil 2 holen,
+; Hinweise überspringen und die Nimbus-Befehle der Reihe nach
+; abarbeiten; jeder Endpunkt wird gesammelt (höchstens PTS_MAX).
+; Akzent oder unbekannter Befehl macht die Form unklar (3), statt
+; falsch zu entscheiden. Danach sucht jeder Punkt einen Partner an
+; der gespiegelten Stelle, mit Toleranz aus der Zeichenbreite.
+; Finden weniger als drei Fünftel einen Partner, ist es ein Euro-
+; Zeichen. Auch diese Schwelle ist ein Erfahrungswert ohne weitere
+; Belegung. Weniger als drei Punkte gelten als unklar.
 euro_outline:
  mov es,[V_BSEG]
  mov word [es:K_ESZ],0
@@ -999,6 +1080,15 @@ add_pt:
 
 ; Vorschau aus der Datei: Bitmap-Größe mit Stil 0 nahe 18 Punkt, höchstens
 ; PRE_MAX Bytes -> eigener Block genau dieser Größe in V_GSEG, V_PSZ (0 = keine)
+; Vorschau-Block: Die Bitmap-Größe mit Stil 0 nahe 18 Punkt wird
+; ganz in einen eigenen Block geladen, damit glyph.inc die Zeichen
+; ohne Dateizugriff zeichnen kann. Kleinere Größen werden weniger
+; gern genommen als größere (Abstand verdoppelt), weil die Probe
+; sonst zu klein ausfällt. Größer als PRE_MAX oder ohne passende
+; Größe gibt es keine Datei-Vorschau (V_PSZ null); Umriss-Schriften
+; zeigen dann den Hinweis auf Installieren und Neustart.
+; free_preview gibt den Block frei und löscht die Merker, damit
+; keine alte Vorschau zur neuen Schrift gezeigt wird.
 free_preview:
  mov word [V_PSZ],0
  mov bx,[V_GHAN]

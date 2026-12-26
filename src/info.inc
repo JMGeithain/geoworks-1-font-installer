@@ -10,6 +10,14 @@
 %define INFO_H    258
 
 ; Methode 0x0C05 (Menü Datei und Knopf Info)
+; Info-Fenster: öffnen und schließen über den GenSummons, V_INFO
+; merkt den Zustand für view_exposed und ESC. info_exposed zeichnet
+; nur, wenn das Fenster zur festen Info-Größe passt; ein deutlich
+; größeres Fenster gilt als neues Hauptfenster und zeichnet die
+; Seite. Hauptmaße werden gerettet und wiederhergestellt, damit
+; die Hauptansicht danach unverändert weiterzeichnet.
+; paint_info zeichnet Name, Version, Logo und Zeilen mittig mit den
+; Berkeley-Breiten (center_cs); die Maße sind von Hand gesetzt.
 menu_info:
  call open_info
  retf

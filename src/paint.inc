@@ -1,6 +1,12 @@
 ; SPDX-License-Identifier: Apache-2.0
 ; Font-Installer: Zeichnen (DI = GState). Grundhilfen aus GeoZeit.
 
+; Leseführung: Grundhilfen für Farben, Flächen, Berkeley-Text und
+; Umbruch, dann die Seite (paint), Kopf mit allen Angaben
+; (draw_info) und darunter Zeichenprüfung und Alphabet. Die
+; Schriftprobe selbst steht in glyph.inc. DI ist überall der
+; GState und bleibt erhalten; V_CY ist die laufende Schreibzeile,
+; V_PW die Breite (Fenster oder Papier), V_GXR die rechte Grenze.
 area_rgb:                         ; AL,BL,BH = rot, grün, blau
  push di
  mov ah,0x80
@@ -19,6 +25,9 @@ line_rgb:
  KCALL 346                        ; GrSetLineColor
  pop di
  ret
+; Fläche und Rahmen über den Kernel; die Farbe wurde vorher mit
+; area_rgb/line_rgb als RGB gesetzt (AH 80h heißt RGB-Werte in
+; AL, BL, BH statt Farbnummer).
 fill:                             ; AX,BX,CX,DX = links,oben,rechts,unten
  push di
  KCALL 336                        ; GrFillRect
@@ -31,6 +40,11 @@ frame:
  ret
 
 ; AX = Größe (Berkeley 9, 10, 12, 14, 18), BL = Stil
+; Berkeley in der gewünschten Größe setzen und die passende
+; Breitabelle wählen, damit char_w und Umbruch ohne Kernelmessung
+; rechnen können. set_ffont setzt dagegen die Schrift der Datei
+; über ihre Font-ID; das geht nur, wenn GeoWorks sie schon kennt.
+; char_w gibt die Breite eines Zeichens; Steuerzeichen zählen null.
 set_font:
  push es
  push di
@@ -100,6 +114,10 @@ char_w:
  ret
 
 ; CS:SI an AX,BX -> V_TMP = Breite
+; Text zeichnen und zugleich seine Breite in V_TMP merken, für
+; Anschlüsse an derselben Zeile. text_cs liest aus dem Codesegment,
+; text_es aus dem Arbeitsblock, text_n eine feste Zeichenzahl
+; (für umgebrochene Zeilen ohne Abschlussnull an der Bruchstelle).
 text_cs:
  push ax
  push bx
@@ -182,6 +200,11 @@ text_n:
 
 ; ES:SI umbrechen zwischen AX und V_GXR ab Zeile BX, Zeilenhöhe V_LH
 ; -> BX = nächste Zeile
+; Umbruch: Wörter werden bis zur rechten Grenze gesammelt und an
+; der letzten Lücke umgebrochen. Ein Wort, das allein zu lang ist,
+; wird hart getrennt, damit es nicht über den Rand läuft; führende
+; Leerzeichen einer Zeile fallen weg. Rückgabe ist die nächste
+; Schreibzeile. Benutzt für Lage, Meldung und Hinweise.
 draw_wrapped:
  mov [V_GX],ax
  mov [V_CY],bx
@@ -240,6 +263,14 @@ draw_wrapped:
 ; ======================================================================
 ; Seite
 ; ======================================================================
+; Seite zeichnen: Hintergrund, dann entweder Titel und Hinweis
+; ohne geladene Schrift oder paint_font mit Kopf, Vorschau-Feld
+; und Meldung unten. Ohne Arbeitsblock wird nichts gezeichnet.
+; paint_font setzt die Bildschirmgrenzen (V_PW, V_PRN null, untere
+; Vorschau-Grenze über der Meldungszeile) und ruft draw_info und
+; draw_preview; dieselben Routinen laufen beim Drucken mit
+; Papiergrenzen. Die Meldung unten ist farbig nach K_MSGC und
+; wird umgebrochen, damit lange Hinweise ganz lesbar sind.
 paint:
  cmp word [V_BSEG],0
  jne .ok
@@ -359,6 +390,14 @@ paint_msg_bottom:
 ; ----------------------------------------------------------------------
 ; Kopf mit allen Angaben ab V_CY (Bildschirm und Papier), Breite V_PW
 ; ----------------------------------------------------------------------
+; Kopf der Seite und des Probeblatts: Schriftname groß, Datei mit
+; Pfad und Größe, Art mit Font-ID und Größen, Lage farbig
+; (grün installiert, orange nicht oder andere Fassung, rot
+; gelöscht) und darunter Zeichenprüfung und Alphabet.
+; Die Zeilen werden erst in K_TXT gebaut (info_file, info_kind,
+; info_where) und dann gezeichnet; so teilen sich Bildschirm und
+; Papier denselben Text. cat_es_lim begrenzt den Pfad, damit eine
+; lange Angabe den Puffer nicht sprengt.
 draw_info:
  TEXT_RGB C_HEAD
  mov ax,18
@@ -485,6 +524,11 @@ s_bytes: db ' Bytes',0
 %endif
 
 ; "Font-ID 0202h  ·  Bitmap-Schrift: 9, 10, 12 Punkt" -> K_TXT
+; Art der Schrift: Druckerschrift, Umriss mit oder ohne Bitmaps
+; oder reine Bitmap-Schrift, dazu die Punktgrößen aufsteigend und
+; ohne Doppel (list_sizes sucht immer die nächstgrößere). Welche
+; Stile in der Liste stehen, entscheidet list_sizes selbst; hier
+; steht nur die Beschriftung davor.
 info_kind:
  mov es,[V_BSEG]
  mov di,K_TXT
@@ -597,6 +641,11 @@ list_sizes:
 .r:
  ret
 
+; Lage in Worten und Farbe: installiert, Systemschrift, gelöscht,
+; gleiche Datei in FONT, eben kopiert, nicht installiert, andere
+; Fassung dort oder Font-ID schon belegt. Diese Zeile ist die
+; Zusammenfassung von where_is_it für den Benutzer; die Einzel-
+; ergebnisse stehen in K_INST, K_SAME, K_IDF, K_SYS und K_GONE.
 ; Lage -> K_TXT, AX = Farbe (0 grün, 1 rot, 2 orange)
 info_where:
  mov es,[V_BSEG]
@@ -697,6 +746,13 @@ s_w_id:     db ' ',0xd0,' the font ID is already used there by ',0
 s_w_id:     db ' ',0xd0,' die Font-ID ist dort schon belegt durch ',0
 %endif
 
+; Zeichenprüfung anzeigen: Die acht Sonderzeichen mit Ergebnis
+; darunter (ja, fehlt, teils; beim Euro Euro ja, nein oder prüfen).
+; Das Euro-Zeichen bekommt mehr Platz, weil sein Ergebniswort
+; länger ist. Steht auf Platz DBh noch das alte Währungszeichen,
+; kommt ein erklärender Satz darunter. check_word übersetzt
+; K_CHK und K_EURO in Wort und Farbe; Euro ja in Orange heißt:
+; Euro-Form erkannt, aber nur in manchen Quellen vorhanden.
 ; ----------------------------------------------------------------------
 ; Zeichenprüfung: Ä Ö Ü ä ö ü ß €
 ; ----------------------------------------------------------------------
@@ -870,6 +926,11 @@ w_unk:  db 'check',0
 w_unk:  db 'pr',0x9f,'fen',0
 %endif
 
+; Alphabet und Ziffern: Jedes Zeichen in Grün, Orange oder Rot nach
+; K_ABC, damit man fehlende Buchstaben auf einen Blick sieht.
+; Fehlt oder fehlt teilweise etwas, erklärt eine Fußzeile die
+; Farben; ist alles da, bleibt sie weg. abc_rows ordnet die drei
+; Reihen den Abschnitten der Prüfliste zu.
 ; ----------------------------------------------------------------------
 ; Alphabet: jeder Buchstabe grün (da), orange (teils) oder rot (fehlt)
 ; ----------------------------------------------------------------------
